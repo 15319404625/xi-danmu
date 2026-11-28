@@ -213,7 +213,38 @@ function adminBadge(name){
 }
 
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200);}
+function copyLink(){
+  const url=location.href;
+  const done=()=>toast('链接已复制，可发给朋友');
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(url).then(done).catch(()=>fallback());
+  }else fallback();
+  function fallback(){
+    try{
+      const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+      const ok=document.execCommand('copy');ta.remove();
+      ok?done():prompt('复制失败，请手动复制链接：',url);
+    }catch(e){prompt('复制失败，请手动复制链接：',url);}
+  }
+}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function routeHash(){
+  const h=location.hash||'#/home';
+  const mw=h.match(/#\/work\/(\d+)/);
+  if(mw){
+    const id=mw[1];
+    const w=DB.works.find(x=>String(x.id)===String(id));
+    if(!w)return false; // data not here yet (fresh device / empty cache): caller retries after server refresh
+    if(!curWork||String(curWork.id)!==String(id))openWork(id,true);
+    return true;
+  }
+  const ms=h.match(/#\/search\/(.+)/);
+  if(ms){const q=decodeURIComponent(ms[1]);const si=document.getElementById('searchInput');if(si)si.value=q;doSearch(q);return true;}
+  const page=h.replace('#/','')||'home';
+  const valid=['home','messages','profile','admin','history','upload','board'];
+  if(valid.includes(page))go(page);
+  return true;
+}
 function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));document.getElementById('page-'+p).classList.add('show');window.scrollTo(0,0);if(location.hash!=='#/'+p)history.replaceState(null,'','#/'+p);}
 function openReview(name){fromReview=true;showUser(name);}
 function openReviewWork(id){fromReview=true;openWork(id);}
@@ -693,7 +724,7 @@ async function doUpload(){
 
 async function openWork(id,skipCount){
   try{
-    const w=DB.works.find(x=>x.id===id);if(!w){toast('作品不存在或已被删除');return;}
+    const w=DB.works.find(x=>String(x.id)===String(id));if(!w){toast('作品不存在或已被删除');return;}
     if(!skipCount)w.playCount=(w.playCount||0)+1;
     curWork=w;renderDetail(w);go('detail');loadDanmu(w.id);loadComments(w.id);
     history.replaceState(null,'','#/work/'+id);
@@ -714,14 +745,14 @@ function renderDetail(w){
   const player=w.type==='video'
     ?`<div class="player-wrap" oncontextmenu="return false">${w.video?`<video src="${w.video}" controls autoplay controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false"></video>`:'<div style="color:#fff;text-align:center;padding-top:40%">无视频源</div>'}<div class="danmu-layer" id="danmuLayer"></div></div>`
     :`<div class="post-view"><h1>${esc(w.title)}</h1><div class="text">${esc(w.content)}</div>${(w.images||[]).map(i=>`<img src="${i}" oncontextmenu="return false">`).join('')}</div>`;
-  document.getElementById('page-detail').innerHTML=`<div class="detail" oncontextmenu="${w.type==='video'?'return false':''}"><div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">${me&&me.isAdmin&&fromReview?`<button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button>`:''}<button class="btn btn-ghost" onclick="go('home');history.replaceState(null,'','#/')">返回</button><button class="btn btn-ghost" onclick="navigator.clipboard.writeText(location.href).then(()=>toast('链接已复制'))">复制链接</button><span style="color:#61666d;font-size:13px">ID:${w.id}</span></div>${player}
+  document.getElementById('page-detail').innerHTML=`<div class="detail" oncontextmenu="${w.type==='video'?'return false':''}"><div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">${me&&me.isAdmin&&fromReview?`<button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button>`:''}<button class="btn btn-ghost" onclick="go('home');history.replaceState(null,'','#/')">返回</button><button class="btn btn-ghost" onclick="copyLink()">复制链接</button><span style="color:#61666d;font-size:13px">ID:${w.id}</span></div>${player}
     <div class="info-row"><div class="avatar" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc((w.author||'?')[0])}</div><div><div style="font-weight:700"><a href="javascript:void(0)" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc(w.author)}${adminBadge(w.author)}</a></div><div style="font-size:12px;color:#61666d">${w.playCount||0}播放</div></div>
     ${me&&me.name!==w.author?`<button class="btn btn-ghost" id="btnFollow" onclick="toggleFollow('${esc(w.author)}')">${isFollowing(w.author)?'已关注':'+ 关注'}</button>`:''}
     <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
       <button class="act-btn" id="btnLike" onclick="act('like')">👍 <span id="cLike">${(w.likes||[]).length}</span></button>
       <button class="act-btn" id="btnCoin" onclick="act('coin')">🪙 <span id="cCoin">${(w.coins||[]).length}</span></button>
       <button class="act-btn" id="btnFav" onclick="act('fav')">⭐ <span id="cFav">${(w.favs||[]).length}</span></button>
-      <button class="act-btn" onclick="navigator.clipboard.writeText(location.href).then(()=>toast('链接已复制'))">↗ 分享</button>
+      <button class="act-btn" onclick="copyLink()">↗ 分享</button>
       <button class="act-btn" onclick="openChatWith('${esc(w.author)}')">💬 私信</button>
       ${me?`<button class="act-btn" onclick="reportWork()">🚩 举报</button>`:''}${me&&(me.isAdmin||me.name===w.author)?`<button class="act-btn danger" onclick="delWork(${w.id})">🗑 删除</button>`:''}
     </div></div>
@@ -1119,20 +1150,11 @@ document.addEventListener('dragstart',e=>{if(e.target.closest('video,img'))e.pre
   // then refresh from server in background
   (async()=>{for(const k of Object.keys(DATA_FILES)){
     try{const f=await ghRead(DATA_FILES[k]);if(f){DB[k]=f;localStorage.setItem('xi_'+k,JSON.stringify(f));}}catch(e){}
-  }renderNav();loadHome();if(curWork)renderDetail(curWork);})();
-  // hash routing
-  const h=location.hash||'#/home';
-  const mw=h.match(/#\/work\/(\d+)/);
-  if(mw){const id=parseInt(mw[1]);const w=DB.works.find(x=>x.id===id);if(w)openWork(id,true);}
-  else{
-    const ms=h.match(/#\/search\/(.+)/);
-    if(ms){const q=decodeURIComponent(ms[1]);document.getElementById('searchInput').value=q;doSearch(q);}
-    else{
-      const page=h.replace('#/','')||'home';
-      const valid=['home','messages','profile','admin','history','upload','board'];
-      if(valid.includes(page))go(page);
-    }
-  }
+  }renderNav();loadHome();if(curWork)renderDetail(curWork);
+    // fresh device: cache had no such work, retry hash route with server data
+    if(location.hash.includes('/work/'))routeHash();
+  })();
+  routeHash();
   // auto-refresh data every 5s without reloading page
   setInterval(async()=>{
     if(window.__deleting)return; // account deletion in progress: pause polling to avoid resurrecting filtered data
