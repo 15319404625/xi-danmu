@@ -50,6 +50,19 @@ input,textarea,select{font-family:inherit;outline:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;padding:16px 24px}
 .card{background:rgba(255,255,255,.6);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.6);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .25s,box-shadow .25s;box-shadow:0 4px 20px rgba(31,38,135,.08)}
 .card:hover{transform:translateY(-3px)}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.skeleton{background:linear-gradient(90deg,#eceef0 25%,#f7f8fa 37%,#eceef0 63%);background-size:400% 100%;animation:shimmer 1.4s ease-in-out infinite}
+body.dark .skeleton{background:linear-gradient(90deg,#2a2a40 25%,#353550 37%,#2a2a40 63%);background-size:400% 100%}
+.skel-card{cursor:default}
+.skel-line{height:12px;border-radius:6px;margin:8px 16px}
+.skel-line.short{width:45%}
+.card{transition:transform .2s cubic-bezier(.2,.8,.3,1),box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.1)}
+.card:active{transform:translateY(-1px) scale(.995)}
+.btn,.act-btn,.upload-btn,.mini{transition:transform .12s,filter .12s}
+.btn:active,.act-btn:active,.upload-btn:active,.mini:active{transform:scale(.97)}
+.card .thumb img{animation:fadeIn .35s ease}
 .card .thumb{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
 .card .thumb img,.card .thumb video{width:100%;height:100%;object-fit:cover}
 .card .thumb .playico{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px}
@@ -384,9 +397,11 @@ function gomoDraw(){
 }
 async function hashPw(p){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');}
 function expForLevel(L){return L*(L+1)*5;}
+function lvOf(u){return u&&u.isAdmin?1000:((u&&u.level)||0);}
+function expOf(u){return u&&u.isAdmin?'满级':((u&&u.exp)||0);}
 function addExp(name,amt){const u=DB.users.find(x=>x.name===name);if(!u)return;u.exp=(u.exp||0)+amt;if(u.isAdmin){u.level=1000;return;}let l=0;while(l<1000&&u.exp>=expForLevel(l+1))l++;u.level=l;}
 function nextId(){return Date.now()+Math.floor(Math.random()*1000);}
-const APP_VERSION='v7'; // bump to force clearing stale browser cache of old data
+const APP_VERSION='v8'; // bump to force clearing stale browser cache of old data
 async function loadDB(){
   const keys=Object.keys(DATA_FILES);
   // if browser cached data from an older app version, discard it so we start from server
@@ -616,7 +631,7 @@ function doSearch(q){
   if(!q)return loadHome();
   go('home');
   history.replaceState(null,'','#/search/'+encodeURIComponent(q));
-  const list=DB.works.filter(w=>w.title.toLowerCase().includes(q)||w.author.toLowerCase().includes(q)||(w.content||'').toLowerCase().includes(q));
+  const list=DB.works.filter(w=>((w.title||'')+' '+(w.author||'')+' '+(w.content||'')).toLowerCase().includes(q));
   document.getElementById('homeGrid').innerHTML=list.length?list.map(workCard).join(''):'<div class="empty">没有找到相关内容</div>';
 }
 
@@ -700,7 +715,7 @@ function renderDetail(w){
     ?`<div class="player-wrap" oncontextmenu="return false">${w.video?`<video src="${w.video}" controls autoplay controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false"></video>`:'<div style="color:#fff;text-align:center;padding-top:40%">无视频源</div>'}<div class="danmu-layer" id="danmuLayer"></div></div>`
     :`<div class="post-view"><h1>${esc(w.title)}</h1><div class="text">${esc(w.content)}</div>${(w.images||[]).map(i=>`<img src="${i}" oncontextmenu="return false">`).join('')}</div>`;
   document.getElementById('page-detail').innerHTML=`<div class="detail" oncontextmenu="${w.type==='video'?'return false':''}"><div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">${me&&me.isAdmin&&fromReview?`<button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button>`:''}<button class="btn btn-ghost" onclick="go('home');history.replaceState(null,'','#/')">返回</button><button class="btn btn-ghost" onclick="navigator.clipboard.writeText(location.href).then(()=>toast('链接已复制'))">复制链接</button><span style="color:#61666d;font-size:13px">ID:${w.id}</span></div>${player}
-    <div class="info-row"><div class="avatar" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc(w.author[0])}</div><div><div style="font-weight:700"><a href="javascript:void(0)" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc(w.author)}${adminBadge(w.author)}</a></div><div style="font-size:12px;color:#61666d">${w.playCount||0}播放</div></div>
+    <div class="info-row"><div class="avatar" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc((w.author||'?')[0])}</div><div><div style="font-weight:700"><a href="javascript:void(0)" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc(w.author)}${adminBadge(w.author)}</a></div><div style="font-size:12px;color:#61666d">${w.playCount||0}播放</div></div>
     ${me&&me.name!==w.author?`<button class="btn btn-ghost" id="btnFollow" onclick="toggleFollow('${esc(w.author)}')">${isFollowing(w.author)?'已关注':'+ 关注'}</button>`:''}
     <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
       <button class="act-btn" id="btnLike" onclick="act('like')">👍 <span id="cLike">${(w.likes||[]).length}</span></button>
@@ -861,7 +876,7 @@ function cmtHtml(c,list,depth){
   const parent=list.find(x=>x.id===c.parentId);
   const av=depth>0?28:34;
   const isAuthor=c.user===(curWork&&curWork.author);
-  return `<div class="cmt" style="${depth>0?'border:none;padding:6px 0;margin-left:'+(depth>1?18:0)+'px':''}"><div class="avatar" style="width:${av}px;height:${av}px">${c.avatar?`<img src="${c.avatar}">`:esc(c.user[0])}</div><div class="body"><div class="name">${esc(c.user)}${adminBadge(c.user)}${isAuthor&&depth>0?'<span style="color:#61666d;font-size:11px">（作者）</span>':''}</div>${parent?`<div class="txt" style="color:#9499a0;font-size:12px">回复 @${esc(parent.user)}</div>`:''}<div class="txt">${esc(c.text)}</div><div class="foot"><span onclick="likeCmt(${c.id})">❤️ ${(c.likes||[]).length}</span><span onclick="var b=document.getElementById('rb-${c.id}');b.style.display=b.style.display==='none'?'block':'none'">回复</span>${me&&curWork&&me.name===curWork.author?`<span onclick="togglePin(${c.id})" style="color:${c.pinned?'var(--pink)':'#61666d'}">${c.pinned?'📌 取消置顶':'置顶'}</span>`:''}</div>${c.pinned?'<div style="color:var(--pink);font-size:12px;font-weight:700;margin-top:2px">📌 置顶</div>':''}<div class="reply-box" id="rb-${c.id}" style="display:none"><input placeholder="回复" onkeydown="if(event.key==='Enter')sendComment(${c.id},this)"></div>${reps.length?`<div class="replies">${reps.map(r=>cmtHtml(r,list,depth+1)).join('')}</div>`:''}</div></div>`;
+  return `<div class="cmt" style="${depth>0?'border:none;padding:6px 0;margin-left:'+(depth>1?18:0)+'px':''}"><div class="avatar" style="width:${av}px;height:${av}px">${c.avatar?`<img src="${c.avatar}">`:esc((c.user||'?')[0])}</div><div class="body"><div class="name">${esc(c.user)}${adminBadge(c.user)}${isAuthor&&depth>0?'<span style="color:#61666d;font-size:11px">（作者）</span>':''}</div>${parent?`<div class="txt" style="color:#9499a0;font-size:12px">回复 @${esc(parent.user)}</div>`:''}<div class="txt">${esc(c.text)}</div><div class="foot"><span onclick="likeCmt(${c.id})">❤️ ${(c.likes||[]).length}</span><span onclick="var b=document.getElementById('rb-${c.id}');b.style.display=b.style.display==='none'?'block':'none'">回复</span>${me&&curWork&&me.name===curWork.author?`<span onclick="togglePin(${c.id})" style="color:${c.pinned?'var(--pink)':'#61666d'}">${c.pinned?'📌 取消置顶':'置顶'}</span>`:''}</div>${c.pinned?'<div style="color:var(--pink);font-size:12px;font-weight:700;margin-top:2px">📌 置顶</div>':''}<div class="reply-box" id="rb-${c.id}" style="display:none"><input placeholder="回复" onkeydown="if(event.key==='Enter')sendComment(${c.id},this)"></div>${reps.length?`<div class="replies">${reps.map(r=>cmtHtml(r,list,depth+1)).join('')}</div>`:''}</div></div>`;
 }
 async function togglePin(id){
   const c=DB.comments.find(x=>x.id===id);if(!c)return;
@@ -913,7 +928,7 @@ function renderMessages(){
   document.getElementById('page-messages').innerHTML=`<h2 style="margin:10px 0">消息中心</h2>
     <div class="tabs2"><span class="${msgTab==='notif'?'active':''}" onclick="msgTab='notif';renderMessages()">通知</span><span class="${msgTab==='chat'?'active':''}" onclick="msgTab='chat';renderMessages()">私信</span></div>
     ${msgTab==='notif'?`<div>${myNotifs.length?myNotifs.map(n=>`<div class="notif-item ${n.read?'':'unread'}" onclick="openNotif(${n.id})"><div class="avatar">${esc(n.from[0])}</div><div><div>${esc(n.text)}${adminBadge(n.from)}</div><div style="font-size:12px;color:#61666d">${new Date(n.time).toLocaleString()}</div></div></div>`).join(''):'<div class="empty">暂无通知</div>'}</div>`
-    :`<div class="chat-layout"><div class="chat-list">${peers.length?peers.map(p=>`<div class="item" onclick="openChat('${esc(p)}')"><div class="avatar">${esc(p[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):'<div class="empty">还没有会话</div>'}</div><div class="chat-win" id="chatWin"><div class="empty">选一个人开始聊天</div></div></div>`}`;
+    :`<div class="chat-layout"><div class="chat-list">${peers.length?peers.map(p=>`<div class="item" onclick="openChat('${esc(p)}')"><div class="avatar">${esc((p||'?')[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):'<div class="empty">还没有会话</div>'}</div><div class="chat-win" id="chatWin"><div class="empty">选一个人开始聊天</div></div></div>`}`;
 }
 async function openNotif(id){
   const n=DB.notifs.find(x=>x.id===id);if(!n)return;
@@ -928,7 +943,7 @@ function showUser(name){
   const u=DB.users.find(x=>x.name===name);
   const works=DB.works.filter(w=>w.author===name).sort((a,b)=>b.createdAt-a.createdAt);
   const following=DB.follows.find(f=>f.follower===me?.name)?.following||[];
-  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:#fff;padding:20px;border-radius:12px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${u&&u.avatar?`<img src="${u.avatar}">`:esc(name[0])}</div><div><h2>${esc(name)}</h2><div style="color:#61666d">${u?('LV'+(u.level||0)):''} · ${works.length}个作品</div></div><div style="margin-left:auto">${me&&me.name!==name?`<button class="btn btn-ghost" onclick="toggleFollow('${esc(name)}');showUser('${esc(name)}')">${following.includes(name)?'已关注':'+ 关注'}</button><button class="btn btn-pink" onclick="openChatWith('${esc(name)}')">私信</button><button class="btn btn-ghost" onclick="reportUser('${esc(name)}')">举报</button>${me.isAdmin?`<button class="btn btn-ghost danger" onclick="banUser('${esc(name)}')">封号</button>`:''}`:''}</div></div><div class="grid">${works.map(workCard).join('')||'<div class="empty">TA还没发布作品</div>'}</div>`;
+  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:#fff;padding:20px;border-radius:12px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${u&&u.avatar?`<img src="${u.avatar}">`:esc(name[0])}</div><div><h2>${esc(name)}</h2><div style="color:#61666d">${u?('LV'+lvOf(u)):''}${u&&u.isAdmin?' · 官方账号':''} · ${works.length}个作品</div></div><div style="margin-left:auto">${me&&me.name!==name?`<button class="btn btn-ghost" onclick="toggleFollow('${esc(name)}');showUser('${esc(name)}')">${following.includes(name)?'已关注':'+ 关注'}</button><button class="btn btn-pink" onclick="openChatWith('${esc(name)}')">私信</button><button class="btn btn-ghost" onclick="reportUser('${esc(name)}')">举报</button>${me.isAdmin?`<button class="btn btn-ghost danger" onclick="banUser('${esc(name)}')">封号</button>`:''}`:''}</div></div><div class="grid">${works.map(workCard).join('')||'<div class="empty">TA还没发布作品</div>'}</div>`;
 }
 function openChat(withWho){curChatWith=withWho;
   // mark incoming messages from withWho as read (merge-write so other devices' messages are kept)
@@ -938,7 +953,7 @@ function openChat(withWho){curChatWith=withWho;
   // rebuild chat list without full re-render
   const peers=[...new Set(DB.messages.filter(m=>m.from===me.name||m.to===me.name).flatMap(m=>[m.from,m.to]))].filter(p=>p&&p!==me.name);
   const listEl=document.querySelector('.chat-list');
-  if(listEl)listEl.innerHTML=peers.length?peers.map(p=>`<div class="item ${p===withWho?'active':''}" onclick="openChat('${esc(p)}')"><div class="avatar">${esc(p[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):'<div class="empty">还没有会话</div>';
+  if(listEl)listEl.innerHTML=peers.length?peers.map(p=>`<div class="item ${p===withWho?'active':''}" onclick="openChat('${esc(p)}')"><div class="avatar">${esc((p||'?')[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):'<div class="empty">还没有会话</div>';
   document.getElementById('chatWin').innerHTML=`<div style="padding:12px 16px;border-bottom:1px solid #f1f2f3;font-weight:700">${esc(withWho)}</div><div class="chat-msgs" id="chatMsgs">${msgs.map(m=>`<div class="chat-msg ${m.from===me.name?'me':''}"><div class="avatar" style="width:30px;height:30px">${esc(m.from[0])}</div><div><div style="font-size:11px;color:#61666d;margin-bottom:2px">${esc(m.from)}${adminBadge(m.from)}</div><div class="chat-bubble">${m.image?`<a href="${m.image}" target="_blank">查看图片</a>`:esc(decStr(m.text))}</div>${m.from===me.name?`<div style="font-size:11px;color:#61666d;text-align:right;margin-top:2px">${m.read?'已读':'未读'}${(Date.now()-m.time)<60000?` · <a href="javascript:void(0)" onclick="recallMsg(${m.id})" style="color:var(--pink)">撤回</a>`:''}</div>`:''}</div></div>`).join('')}</div><div class="chat-input"><input id="chatInput" placeholder="输入..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn btn-ghost" onclick="document.getElementById('chatFile').click()">图</button><input type="file" id="chatFile" accept="image/*" hidden onchange="sendChatImage(this)"><button class="btn btn-pink" onclick="sendChat()">发送</button></div>`;
   document.getElementById('chatMsgs').scrollTop=99999;
 }
@@ -958,7 +973,8 @@ async function writeMessages(){
   await ghWrite('data/messages.json',DB.messages,'私信');
 }
 async function sendChat(){
-  const inp=document.getElementById('chatInput');const text=inp.value.trim();if(!text)return;
+  if(!me||!curChatWith)return toast('请先登录并选择会话');
+  const inp=document.getElementById('chatInput');if(!inp)return;const text=inp.value.trim();if(!text)return;
   _writtenAt['data/messages.json']=Date.now();
   DB.messages.push({id:nextId(),from:me.name,to:curChatWith,text:encStr(text),image:'',read:false,time:Date.now()});
   openChat(curChatWith); // render instantly, then persist BEFORE returning so refresh can't lose it
@@ -981,7 +997,7 @@ async function sendChatImage(inp){
 }
 
 function openProfile(){if(!me)return openLogin(false);go('profile');
-  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:#fff;padding:20px;border-radius:12px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${me.avatar?`<img src="${me.avatar}">`:esc(me.name[0])}</div><div><h2>${esc(me.name)}</h2><div style="color:#61666d">LV${me.level}/1000 · 经验${me.exp} · ${DB.works.filter(w=>w.author===me.name).length}个作品</div></div><div style="margin-left:auto"><label class="btn btn-ghost" style="cursor:pointer">头像<input type="file" hidden accept="image/*" onchange="upAvatar(this)"></label></div></div><h3>我的作品</h3><div class="grid">${DB.works.filter(w=>w.author===me.name).sort((a,b)=>b.createdAt-a.createdAt).map(workCard).join('')||'<div class="empty">还没发布</div>'}</div>
+  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:#fff;padding:20px;border-radius:12px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${me.avatar?`<img src="${me.avatar}">`:esc(me.name[0])}</div><div><h2>${esc(me.name)}</h2><div style="color:#61666d">LV${lvOf(me)}/1000 · 经验${expOf(me)} · ${DB.works.filter(w=>w.author===me.name).length}个作品</div></div><div style="margin-left:auto"><label class="btn btn-ghost" style="cursor:pointer">头像<input type="file" hidden accept="image/*" onchange="upAvatar(this)"></label></div></div><h3>我的作品</h3><div class="grid">${DB.works.filter(w=>w.author===me.name).sort((a,b)=>b.createdAt-a.createdAt).map(workCard).join('')||'<div class="empty">还没发布</div>'}</div>
 <h3 style="margin-top:20px">我的收藏</h3><div class="grid">${DB.works.filter(w=>(w.favs||[]).includes(me.name)).map(workCard).join('')||'<div class="empty">还没收藏</div>'}</div>`;
 }
 async function upAvatar(inp){
@@ -1032,7 +1048,7 @@ function renderAdmin(kw){
   document.getElementById('page-admin').innerHTML=`<h2 style="margin:10px 0">管理后台</h2>
     <h3>用户</h3>
     <input id="adminSearch" placeholder="搜索用户名..." value="${esc(kw)}" oninput="renderAdmin(this.value)" style="width:100%;padding:8px 12px;border:1px solid #e3e5e7;border-radius:8px;margin-bottom:10px">
-    <table><tr><th>用户</th><th>等级</th><th>经验</th><th>操作</th></tr>${users.map(u=>`<tr><td><a href="javascript:void(0)" onclick="showUser('${esc(u.name)}')" style="color:inherit">${esc(u.name)}${u.isAdmin?' 👑':''}</a></td><td>LV${u.level}</td><td>${u.exp||0}</td><td><button class="mini" onclick="setLv(${u.id},${u.level+1})">升</button> <button class="mini" onclick="setLv(${u.id},${u.level-1})">降</button> <input type="number" min="0" max="1000" value="${u.level}" style="width:60px" onchange="setLv(${u.id},parseInt(this.value)||0)"></td></tr>`).join('')}</table>
+    <table><tr><th>用户</th><th>等级</th><th>经验</th><th>操作</th></tr>${users.map(u=>`<tr><td><a href="javascript:void(0)" onclick="showUser('${esc(u.name)}')" style="color:inherit">${esc(u.name)}${u.isAdmin?' 👑':''}</a></td><td>LV${lvOf(u)}</td><td>${expOf(u)}</td><td><button class="mini" onclick="setLv(${u.id},${u.level+1})">升</button> <button class="mini" onclick="setLv(${u.id},${u.level-1})">降</button> <input type="number" min="0" max="1000" value="${u.level}" style="width:60px" onchange="setLv(${u.id},parseInt(this.value)||0)"></td></tr>`).join('')}</table>
     <h3 style="margin-top:16px">弹幕</h3><table><tr><th>用户</th><th>内容</th><th>操作</th></tr>${DB.danmu.map(d=>`<tr><td>${esc(d.user)}</td><td>${esc(d.text)}</td><td><button class="mini danger" onclick="delDm(${d.id})">删</button></td></tr>`).join('')}</table>
     <h3 style="margin-top:16px">鸽子视频社区规则</h3><div style="background:#fff8f0;padding:16px;border-radius:8px;line-height:1.8;font-size:13px;max-height:300px;overflow-y:auto">
 <b>第一章 总则</b><br>
@@ -1070,8 +1086,10 @@ document.getElementById('mask').onclick=e=>{if(e.target.id==='mask')closeModal()
 document.addEventListener('contextmenu',e=>{if(e.target.closest('video'))e.preventDefault();});
 document.addEventListener('dragstart',e=>{if(e.target.closest('video,img'))e.preventDefault();});
 
+// skeleton placeholder so home never flashes blank while data loads
+(function(){const g=document.getElementById('homeGrid');if(g&&!g.innerHTML.trim())g.innerHTML=Array.from({length:6},()=>'<div class="card skel-card"><div class="thumb skeleton"></div><div class="body"><div class="skel-line skeleton"></div><div class="skel-line short skeleton"></div></div></div>').join('');})();
 (async()=>{
-  await loadDB();
+  await loadDB().catch(()=>{toast('数据加载失败，请检查网络后刷新');});
   let n=localStorage.getItem('xi_user');
   if(n&&!DB.users.find(u=>u.name===n)){
     // user not found in cache, refetch users once
@@ -1079,6 +1097,11 @@ document.addEventListener('dragstart',e=>{if(e.target.closest('video,img'))e.pre
   }
   me=n?DB.users.find(u=>u.name===n)||null:null;
   if(n&&!me)localStorage.removeItem('xi_user');
+  // admin account is always max level: persist once so data and every view agree
+  if(me&&me.isAdmin&&((me.level||0)<1000||(me.exp||0)<expForLevel(1000))){
+    me.level=1000;me.exp=expForLevel(1000);
+    writeSafe('data/users.json',DB.users,u=>u.id,'管理员满级').catch(()=>{});
+  }
   // daily level up
   if(me&&!me.isAdmin){
     const today=new Date().toDateString();
