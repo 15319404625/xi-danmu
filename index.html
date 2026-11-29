@@ -189,7 +189,7 @@ th{background:#fafbfc;color:#61666d}
   <div onclick="openGomoku()">⚫<span>五子棋</span></div>
   <div onclick="openUpload()">＋<span>发布</span></div>
   <div onclick="openMessages()">🔔<span>消息</span></div>
-  <div onclick="go('profile')">👤<span>我的</span></div>
+  <div onclick="openProfile()">👤<span>我的</span></div>
 </div>
 
 <div class="mask" id="mask"><div class="modal" id="modalBox"></div></div>
@@ -214,7 +214,14 @@ function adminBadge(name){
 
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200);}
 function copyLink(){
-  const url=location.href;
+  let url=location.href;
+  try{
+    const base=location.origin+location.pathname;
+    if(!location.search){
+      if(curWork&&String(curWork.id))url=base+'?v='+curWork.id+(location.hash||'');
+      else if(_routeProfile)url=base+'?u='+encodeURIComponent(_routeProfile)+(location.hash||'');
+    }
+  }catch(e){}
   const done=()=>toast('链接已复制，可发给朋友');
   if(navigator.clipboard&&window.isSecureContext){
     navigator.clipboard.writeText(url).then(done).catch(()=>fallback());
@@ -228,8 +235,15 @@ function copyLink(){
   }
 }
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let _routeProfile='';
 function routeHash(){
-  const h=location.hash||'#/home';
+  let h=location.hash||'';
+  try{h=decodeURIComponent(h);}catch(e){}
+  if(!h||h==='#'){
+    let v='',u='';
+    try{const qs=new URLSearchParams(location.search);v=qs.get('v')||'';u=qs.get('u')||'';}catch(e){}
+    if(v)h='#/work/'+v;else if(u)h='#/user/'+u;
+  }
   const mw=h.match(/#\/work\/(\d+)/);
   if(mw){
     const id=mw[1];
@@ -238,14 +252,24 @@ function routeHash(){
     if(!curWork||String(curWork.id)!==String(id))openWork(id,true);
     return true;
   }
+  const mu=h.match(/#\/user\/(.+)/);
+  if(mu){
+    let nm=mu[1];
+    try{nm=decodeURIComponent(nm);}catch(e){}
+    nm=nm.split('?')[0].split('&')[0];
+    const known=DB.users.some(x=>x.name===nm)||DB.works.some(w=>w.author===nm);
+    if(!known)return false;
+    if(_routeProfile!==nm){_routeProfile=nm;showUser(nm);}
+    return true;
+  }
   const ms=h.match(/#\/search\/(.+)/);
   if(ms){const q=decodeURIComponent(ms[1]);const si=document.getElementById('searchInput');if(si)si.value=q;doSearch(q);return true;}
-  const page=h.replace('#/','')||'home';
-  const valid=['home','messages','profile','admin','history','upload','board'];
-  if(valid.includes(page))go(page);
+  const page=h.replace('#/','').split('?')[0]||'home';
+  const deep={home:()=>{go('home');loadHome();},messages:()=>openMessages(),profile:()=>openProfile(),admin:()=>{if(me&&me.isAdmin)openAdmin();else toast('无权限访问管理后台');},history:()=>openHistory(),upload:()=>openUpload(),board:()=>{go('board');renderBoard();}};
+  if(deep[page]){deep[page]();return true;}
   return true;
 }
-function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));document.getElementById('page-'+p).classList.add('show');window.scrollTo(0,0);if(location.hash!=='#/'+p)history.replaceState(null,'','#/'+p);}
+function go(p){if(p!=='profile')_routeProfile='';document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));document.getElementById('page-'+p).classList.add('show');window.scrollTo(0,0);if(location.hash!=='#/'+p)history.replaceState(null,'','#/'+p);}
 function openReview(name){fromReview=true;showUser(name);}
 function openReviewWork(id){fromReview=true;openWork(id);}
 function backReview(){fromReview=false;go('admin');const s=document.querySelector('#adminSearch');if(s)renderAdmin(s.value||'');}
@@ -432,7 +456,7 @@ function lvOf(u){return u&&u.isAdmin?1000:((u&&u.level)||0);}
 function expOf(u){return u&&u.isAdmin?'满级':((u&&u.exp)||0);}
 function addExp(name,amt){const u=DB.users.find(x=>x.name===name);if(!u)return;u.exp=(u.exp||0)+amt;if(u.isAdmin){u.level=1000;return;}let l=0;while(l<1000&&u.exp>=expForLevel(l+1))l++;u.level=l;}
 function nextId(){return Date.now()+Math.floor(Math.random()*1000);}
-const APP_VERSION='v8'; // bump to force clearing stale browser cache of old data
+const APP_VERSION='v9'; // bump to force clearing stale browser cache of old data
 async function loadDB(){
   const keys=Object.keys(DATA_FILES);
   // if browser cached data from an older app version, discard it so we start from server
@@ -971,6 +995,8 @@ async function openNotif(id){
 }
 function showUser(name){
   go('profile');
+  _routeProfile=name;
+  history.replaceState(null,'','#/user/'+encodeURIComponent(name));
   const u=DB.users.find(x=>x.name===name);
   const works=DB.works.filter(w=>w.author===name).sort((a,b)=>b.createdAt-a.createdAt);
   const following=DB.follows.find(f=>f.follower===me?.name)?.following||[];
@@ -1046,7 +1072,7 @@ async function upAvatar(inp){
   toast('头像已更新');renderNav();
   if(location.hash.includes('profile'))openProfile();
 }
-function openHistory(){if(!me)return openLogin(false);go('profile');
+function openHistory(){if(!me)return openLogin(false);go('profile');history.replaceState(null,'','#/history');
   const list=DB.history.filter(h=>h.user===me.name).map(h=>DB.works.find(w=>w.id===h.workId)).filter(Boolean);
   document.getElementById('page-profile').innerHTML=`<h2 style="margin:10px 0">观看历史</h2><div class="grid">${list.length?list.map(workCard).join(''):'<div class="empty">暂无</div>'}</div>`;
 }
@@ -1152,7 +1178,7 @@ document.addEventListener('dragstart',e=>{if(e.target.closest('video,img'))e.pre
     try{const f=await ghRead(DATA_FILES[k]);if(f){DB[k]=f;localStorage.setItem('xi_'+k,JSON.stringify(f));}}catch(e){}
   }renderNav();loadHome();if(curWork)renderDetail(curWork);
     // fresh device: cache had no such work, retry hash route with server data
-    if(location.hash.includes('/work/'))routeHash();
+    if(/\/(work|user)\//.test(location.hash)){if(!routeHash())toast('链接指向的作品或用户不存在，可能已被删除');}
   })();
   routeHash();
   // auto-refresh data every 5s without reloading page
