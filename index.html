@@ -617,232 +617,271 @@ window.addEventListener('scroll',()=>{
   const b=document.getElementById('toTop');if(!b)return;
   b.classList.toggle('show',window.scrollY>600);
 },{passive:true});
-// ===== 五子棋 · 地狱难度 AI =====
+// ===== 五子棋 · 无敌了 AI（棋型+Alpha-Beta+VCF+战术） =====
 let gomo=null;const GOMO_DIRS=[[1,0],[0,1],[1,1],[1,-1]];
 const GomoEngine=(function(){
-  const DIRS=GOMO_DIRS,WINV=1e9,W=[0,2,22,340,5600,1200000];
-  const WINS=[],PW=[];
-  for(let y=0;y<15;y++)for(let x=0;x<15;x++)for(let k=0;k<4;k++){
-    const dx=DIRS[k][0],dy=DIRS[k][1],ex=x+dx*4,ey=y+dy*4;
-    if(ex<0||ex>14||ey<0||ey>14)continue;
-    const w=[];for(let i=0;i<5;i++)w.push((y+dy*i)*15+(x+dx*i));
-    WINS.push(w);
+const SZ=225,DIRS=[[1,0],[0,1],[1,1],[1,-1]],WIN=1e9;
+const IDX=(x,y)=>y*15+x;
+const LINES=[];
+for(let y=0;y<15;y++){const a=[];for(let x=0;x<15;x++)a.push(IDX(x,y));LINES.push(a);}
+for(let x=0;x<15;x++){const a=[];for(let y=0;y<15;y++)a.push(IDX(x,y));LINES.push(a);}
+for(let s=0;s<15;s++){const a=[];for(let i=0;i<15;i++){const x=i,y=s+i;if(y>14)break;a.push(IDX(x,y));}if(a.length>=5)LINES.push(a);}
+for(let s=0;s<15;s++){const a=[];for(let i=0;i<15;i++){const x=s+i,y=i;if(x>14)break;a.push(IDX(x,y));}if(a.length>=5)LINES.push(a);}
+for(let s=0;s<15;s++){const a=[];for(let i=0;i<15;i++){const x=i,y=s-i;if(y<0)break;a.push(IDX(x,y));}if(a.length>=5)LINES.push(a);}
+for(let s=0;s<15;s++){const a=[];for(let i=0;i<15;i++){const x=14-i,y=s+i;if(y>14)break;a.push(IDX(x,y));}if(a.length>=5)LINES.push(a);}
+const W5=[],WOF=Array.from({length:SZ},()=>[]);
+for(const ln of LINES)for(let i=0;i+5<=ln.length;i++){const w=[ln[i],ln[i+1],ln[i+2],ln[i+3],ln[i+4]];const wi=W5.push(w)-1;for(const id of w)WOF[id].push(wi);}
+const WV=[0,1,12,180,3000,700000];
+const NW=W5.length;
+let c1=new Uint8Array(NW),c2=new Uint8Array(NW),v1=0,v2=0;
+function resetEval(b){return;c1.fill(0);c2.fill(0);v1=0;v2=0;
+  for(let w=0;w<NW;w++){const ww=W5[w];for(let j=0;j<5;j++){const v=b[ww[j]];if(v===1)c1[w]++;else if(v===2)c2[w]++;}}
+  for(let w=0;w<NW;w++){v1+=WV[c1[w]];v2+=WV[c2[w]];}
+}
+function addS(b,id,p){b[id]=p;return;const a=WOF[id];
+  if(p===1){for(let k=0;k<a.length;k++){const w=a[k];v1-=WV[c1[w]];c1[w]++;v1+=WV[c1[w]];}}
+  else{for(let k=0;k<a.length;k++){const w=a[k];v2-=WV[c2[w]];c2[w]++;v2+=WV[c2[w]];}}
+}
+function remS(b,id,p){b[id]=0;return;const a=WOF[id];
+  if(p===1){for(let k=0;k<a.length;k++){const w=a[k];v1-=WV[c1[w]];c1[w]--;v1+=WV[c1[w]];}}
+  else{for(let k=0;k<a.length;k++){const w=a[k];v2-=WV[c2[w]];c2[w]--;v2+=WV[c2[w]];}}
+  b[id]=0;
+}
+const SV=[0,4,50,500,4200,32000,480000,6000000];
+function sideScore(b,p){let s=0;
+  for(let id=0;id<SZ;id++){if(b[id]!==p)continue;
+    for(let d=0;d<4;d++)s+=SV[TABLE[codeAt(b,id,p,DIRS[d][0],DIRS[d][1])]];}
+  return s;}
+function evalP(b){return sideScore(b,1)-sideScore(b,2)*1.12;}
+const N9=[];
+for(let id=0;id<SZ;id++){const x=id%15,y=(id/15)|0;const dirs=[];
+  for(let d=0;d<4;d++){const arr=[];for(let i=-4;i<=4;i++){const nx=x+DIRS[d][0]*i,ny=y+DIRS[d][1]*i;arr.push((nx<0||nx>14||ny<0||ny>14)?-1:ny*15+nx);}dirs.push(arr);}
+  N9.push(dirs);}
+const P3=[1,3,9,27,81,243,729,2187,6561];
+const TABLE=new Uint8Array(19683);
+function classifyCode(c){
+  const d=new Array(9);let t=c;
+  for(let i=8;i>=0;i--){d[i]=t%3;t=(t/3)|0;}
+  for(let k=0;k<=4;k++){let s=0;for(let j=0;j<5;j++)if(d[k+j]===1)s++;if(s===5)return 7;}
+  for(let k=0;k<=3;k++){if(d[k]===0&&d[k+1]===1&&d[k+2]===1&&d[k+3]===1&&d[k+4]===1&&d[k+5]===0)return 6;}
+  for(let k=0;k<=4;k++){let o=0,z=0;for(let j=0;j<5;j++){const v=d[k+j];if(v===1)o++;else if(v===0)z++;}if(o===4&&z===1)return 5;}
+  const t3=['011100','001110','011010','010110'];
+  for(let k=0;k<=3;k++){const w=d.slice(k,k+6).join('');if(t3.includes(w))return 4;}
+  for(let k=0;k<=4;k++){let o=0,z=0;for(let j=0;j<5;j++){const v=d[k+j];if(v===1)o++;else if(v===0)z++;}if(o===3&&z===2)return 3;}
+  for(let k=0;k<=4;k++){let o=0,z=0;for(let j=0;j<5;j++){const v=d[k+j];if(v===1)o++;else if(v===0)z++;}if(o===2&&z===3)return 2;}
+  return 0;
+}
+for(let c=0;c<19683;c++)TABLE[c]=classifyCode(c);
+function codeAt(b,idx,p,dx,dy){
+  const d=(dx===1&&dy===0)?0:(dx===0&&dy===1)?1:(dx===1&&dy===1)?2:3;
+  const arr=N9[idx][d];let c=0;
+  for(let i=0;i<9;i++){
+    if(i===4){c+=P3[4];continue;}
+    const j=arr[i];let v;
+    if(j<0)v=2;else{const q=b[j];v=q===0?0:(q===p?1:2);}
+    c+=v*P3[i];
   }
-  for(let j=0;j<225;j++)PW[j]=[];
-  WINS.forEach((w,wi)=>{for(const id of w)PW[id].push(wi);});
-  function five(b,x,y,p){
-    for(const [dx,dy] of DIRS){
-      let c=1;
-      for(const s of [1,-1]){
-        let i=1;while(true){const nx=x+dx*i*s,ny=y+dy*i*s;if(nx<0||nx>14||ny<0||ny>14||b[ny][nx]!==p)break;c++;i++;}
+  return c;
+}
+function fiveAt(b,idx,p){
+  const x=idx%15,y=(idx/15)|0;
+  for(let k=0;k<4;k++){
+    const dx=DIRS[k][0],dy=DIRS[k][1];let c=1;
+    for(let sg=1;sg>=-1;sg-=2){let i=1;while(1){const nx=x+dx*i*sg,ny=y+dy*i*sg;if(nx<0||nx>14||ny<0||ny>14||b[ny*15+nx]!==p)break;c++;i++;}}
+    if(c>=5)return true;
+  }
+  return false;
+}
+let rnd=987654321;
+function r32(){rnd=(rnd*1103515245+12345)&0x7fffffff;return rnd|0;}
+const Z1=new Int32Array(SZ*2),Z2=new Int32Array(SZ*2);
+for(let i=0;i<SZ*2;i++){Z1[i]=r32();Z2[i]=r32();}
+function hashB(b){let h1=0,h2=0;for(let i=0;i<SZ;i++){const v=b[i];if(v){h1^=Z1[(i<<1)+v-1];h2^=Z2[(i<<1)+v-1];}}return [h1,h2];}
+function pointScore(b,idx,p){
+  const o=3-p;
+  b[idx]=p;let s=0,t4=0,t3=0;
+  for(let d=0;d<4;d++){const t=TABLE[codeAt(b,idx,p,DIRS[d][0],DIRS[d][1])];
+    if(t===7)s+=4000000;else if(t===6){s+=60000;t4+=2;}else if(t===5){s+=9000;t4++;}else if(t===4){s+=2200;t3+=2;}else if(t===3){s+=260;t3++;}else if(t===2)s+=60;}
+  b[idx]=0;
+  b[idx]=o;let d=0,u4=0,u3=0;
+  for(let k=0;k<4;k++){const t=TABLE[codeAt(b,idx,o,DIRS[k][0],DIRS[k][1])];
+    if(t===7)d+=3000000;else if(t===6){d+=50000;u4+=2;}else if(t===5){d+=7000;u4++;}else if(t===4){d+=1900;u3+=2;}else if(t===3){d+=200;u3++;}else if(t===2)d+=40;}
+  b[idx]=0;
+  if(t4>=2)s+=120000;if(t4>=1&&t3>=1)s+=70000;if(t3>=2)s+=25000;
+  if(u4>=2)d+=100000;if(u3>=2)d+=20000;
+  return s+d*0.9;
+}
+function cands(b){
+  const out=[],seen=new Uint8Array(SZ);let any=false;
+  for(let i=0;i<SZ;i++){if(!b[i])continue;any=true;const x=i%15,y=(i/15)|0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||nx>14||ny<0||ny>14)continue;const id=ny*15+nx;if(b[id]||seen[id])continue;seen[id]=1;out.push(id);}}
+  if(!any)out.push(IDX(7,7));
+  return out;
+}
+// 快速排序：邻接权重
+function genFast(b,limit,ttMove,last){
+  const cs=cands(b),arr=[];
+  for(let k=0;k<cs.length;k++){
+    const id=cs[k],x=id%15,y=(id/15)|0;let a=0,o=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||nx>14||ny<0||ny>14)continue;const v=b[ny*15+nx];if(v===1)a++;else if(v===2)o++;}
+    let sc=a*1.0+o*0.85;
+    if(last>=0){const lx=last%15,ly=(last/15)|0;sc+=Math.max(0,3-Math.max(Math.abs(lx-x),Math.abs(ly-y)))*1.2;}
+    arr.push([id,sc]);
+  }
+  arr.sort((p,q)=>q[1]-p[1]);
+  if(ttMove>=0){const k=arr.findIndex(a=>a[0]===ttMove);if(k>0)arr.unshift(arr.splice(k,1)[0]);}
+  return arr.slice(0,limit).map(a=>a[0]);
+}
+const TTSZ=1<<20,ttK1=new Int32Array(TTSZ),ttK2=new Int32Array(TTSZ),ttV=new Int32Array(TTSZ),ttD=new Int8Array(TTSZ),ttF=new Int8Array(TTSZ),ttM=new Int32Array(TTSZ);
+let nodes=0,deadline=0,abort=false,lastInfo=null;
+const KILL1=new Int32Array(64),KILL2=new Int32Array(64),HIST=new Int32Array(SZ*2);
+function search(b,p,depth,alpha,beta,ply,h1,h2){
+  nodes++;
+  if((nodes&127)===0&&Date.now()>deadline){abort=true;return 0;}
+  const slot=((h1^h2)>>>0)&(TTSZ-1);
+  if(ttK1[slot]===h1&&ttK2[slot]===h2&&ttD[slot]>=depth){const v=ttV[slot],f=ttF[slot];
+    if(f===0)return v;if(f===1&&v>=beta)return v;if(f===2&&v<=alpha)return v;}
+  if(depth<=0)return p===1?evalP(b):-evalP(b);
+  const ttMv=ttK1[slot]===h1&&ttK2[slot]===h2?ttM[slot]:-1;
+  const limit=depth>=6?9:depth>=4?8:7;
+  const cs=genFast(b,limit,ttMv,-1);
+  if(!cs.length)return 0;
+  let best=-1e9,bestM=-1,flag=2,a0=alpha;
+  for(let k=0;k<cs.length;k++){
+    const id=cs[k];
+    addS(b,id,p);
+    let v;
+    if(fiveAt(b,id,p))v=WIN-ply*1000;
+    else{
+      const n1=h1^Z1[(id<<1)+p-1],n2=h2^Z2[(id<<1)+p-1];
+      if(k===0)v=-search(b,3-p,depth-1,-beta,-alpha,ply+1,n1,n2);
+      else{
+        let rd=depth-1;
+        if(depth>=4&&k>=4&&!fiveAt(b,id,p))rd=Math.max(1,depth-3);
+        v=-search(b,3-p,rd,-alpha-1,-alpha,ply+1,n1,n2);
+        if(v>alpha&&v<beta)v=-search(b,3-p,depth-1,-beta,-alpha,ply+1,n1,n2);
       }
-      if(c>=5)return true;
     }
-    return false;
+    remS(b,id,p);
+    if(abort)return best>-1e8?best:(p===1?evalP(b):-evalP(b));
+    if(v>best){best=v;bestM=id;}
+    if(v>alpha){alpha=v;flag=0;}
+    if(alpha>=beta){flag=1;if(KILL1[ply]!==id){KILL2[ply]=KILL1[ply];KILL1[ply]=id;}HIST[(id<<1)+p-1]+=depth*depth;break;}
   }
-  function line(b,x,y,dx,dy,p){
-    let s='';
-    for(let i=-5;i<=5;i++){
-      if(i===0){s+='1';continue;}
-      const nx=x+dx*i,ny=y+dy*i;
-      if(nx<0||nx>14||ny<0||ny>14){s+='2';continue;}
-      const v=b[ny][nx];
-      s+=v===0?'0':(v===p?'1':'2');
-    }
-    return s;
-  }
-  function shape(b,x,y,p){
-    let four=0,three=0,fiveN=0;
-    for(const [dx,dy] of DIRS){
-      const t=line(b,x,y,dx,dy,p);
-      if(t.indexOf('11111')>=0){fiveN++;continue;}
-      if(/011110/.test(t)){four+=2;continue;}
-      if(/011112|211110|11011|10111|11101/.test(t)){four+=1;continue;}
-      if(/001110|011100|010110|011010/.test(t)){three+=2;continue;}
-      if(/211100|001112|211010|010112|11001|10011|10101/.test(t))three+=1;
-    }
-    return {five:fiveN,four,three};
-  }
-  function makeFour(b,x,y,p){
-    for(const [dx,dy] of DIRS){
-      const t=line(b,x,y,dx,dy,p);
-      if(t.indexOf('11111')>=0)return true;
-      if(/011110|011112|211110|11011|10111|11101/.test(t))return true;
-    }
-    return false;
-  }
-  function evalBoard(b,me){
-    const opp=3-me;let s=0;
-    for(const w of WINS){
-      let a=0,o=0;
-      for(const id of w){const v=b[(id/15)|0][id%15];if(v===me)a++;else if(v===opp)o++;}
-      if(o===0)s+=W[a];else if(a===0)s-=W[o]*1.06;
-    }
-    return s;
-  }
-  function pointVal(b,x,y,p){
-    const opp=3-p;let s=0;
-    for(const wi of PW[y*15+x]){
-      let a=0,o=0;
-      for(const id of WINS[wi]){const v=b[(id/15)|0][id%15];if(v===p)a++;else if(v===opp)o++;}
-      if(o===0)s+=W[a];
-    }
-    return s;
-  }
-  function cands(b){
-    const seen=new Uint8Array(225),out=[];let any=false;
-    for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-      if(!b[y][x])continue;any=true;
-      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-        if(!dx&&!dy)continue;
-        const nx=x+dx,ny=y+dy;
-        if(nx<0||nx>14||ny<0||ny>14||b[ny][nx])continue;
-        const id=ny*15+nx;if(seen[id])continue;seen[id]=1;out.push({x:nx,y:ny});
-      }
-    }
-    if(!any)out.push({x:7,y:7});
-    return out;
-  }
-  function gen(b,me,limit){
-    const arr=cands(b).map(c=>({x:c.x,y:c.y,s:pointVal(b,c.x,c.y,me)*1.05+pointVal(b,c.x,c.y,3-me)}));
-    arr.sort((p,q)=>q.s-p.s);
-    return arr.slice(0,limit);
-  }
-  let nodes=0;
-  function search(b,me,depth,alpha,beta,ply,deadline){
-    nodes++;
-    if(depth<=0)return evalBoard(b,me);
-    if((nodes&31)===0&&Date.now()>deadline)return evalBoard(b,me);
-    const lim=ply===0?10:(depth>=4?8:depth>=2?6:5);
-    const cs=gen(b,me,lim);let best=-WINV*2;
-    for(const c of cs){
-      b[c.y][c.x]=me;
+  if(!abort){ttK1[slot]=h1;ttK2[slot]=h2;ttV[slot]=best;ttD[slot]=depth;ttF[slot]=flag;ttM[slot]=bestM;}
+  return best;
+}
+function rootSearch(b,p,cs,maxD,budget){
+  deadline=Date.now()+budget;abort=false;nodes=0;
+  const h=hashB(b);const h1=h[0],h2=h[1];
+  let best=cs[0],bestV=-1e9,lastDepth=0;
+  for(let d=2;d<=maxD;d+=2){
+    const t0=Date.now();
+    let alpha=-1e9,lb=best,lv=-1e9,brk=false;
+    for(const id of cs){
+      addS(b,id,p);
       let v;
-      if(five(b,c.x,c.y,me))v=WINV-ply*100;
-      else v=-search(b,3-me,depth-1,-beta,-alpha,ply+1,deadline);
-      b[c.y][c.x]=0;
-      if(v>best)best=v;
+      if(fiveAt(b,id,p))v=WIN;
+      else v=-search(b,3-p,d-1,-1e9,-alpha,1,h1^Z1[(id<<1)+p-1],h2^Z2[(id<<1)+p-1]);
+      remS(b,id,p);
+      if(abort){brk=true;break;}
+      if(v>lv){lv=v;lb=id;}
       if(v>alpha)alpha=v;
-      if(alpha>=beta)break;
     }
-    return best;
+    if(!brk&&lv>-1e8){best=lb;bestV=lv;lastDepth=d;const k=cs.indexOf(best);if(k>0)cs.unshift(cs.splice(k,1)[0]);}
+    if(abort||bestV>=WIN/2||Date.now()>deadline)break;
   }
-  function root(b,me,deadline){
-    const cs=gen(b,me,10);
-    if(!cs.length)return null;
-    let best=cs[0],depth=2;
-    while(depth<=6){
-      let alpha=-WINV*2,lb=null,lv=-WINV*2;
-      for(let i=0;i<cs.length;i++){
-        const c=cs[i];
-        b[c.y][c.x]=me;
-        let v;
-        if(five(b,c.x,c.y,me))v=WINV;
-        else v=-search(b,3-me,depth-1,-WINV*2,-alpha,1,deadline);
-        b[c.y][c.x]=0;
-        if(v>lv){lv=v;lb=c;}
-        if(v>alpha)alpha=v;
-        if(Date.now()>deadline&&i>=2)break;
-      }
-      if(lb)best=lb;
-      const bi=cs.findIndex(c=>c.x===best.x&&c.y===best.y);
-      if(bi>0)cs.unshift(cs.splice(bi,1)[0]);
-      if(lv>=WINV/2||Date.now()>deadline)break;
-      depth+=2;
+  return {id:best,v:bestV,depth:lastDepth};
+}
+function fivePts(b,p,cs){const out=[];for(const id of cs){b[id]=p;if(fiveAt(b,id,p))out.push(id);b[id]=0;}return out;}
+function makeFours(b,p,cs){
+  const out=[];
+  for(const id of cs){b[id]=p;let mk=false;
+    for(let k=0;k<4;k++){const t=TABLE[codeAt(b,id,p,DIRS[k][0],DIRS[k][1])];if(t>=5){mk=true;break;}}
+    b[id]=0;if(mk)out.push(id);}
+  return out;
+}
+function vcf(b,p,depth,dl){
+  if(Date.now()>dl)return -1;
+  const cs=cands(b),fs=makeFours(b,p,cs);
+  for(const id of fs){
+    b[id]=p;
+    const wp=fivePts(b,p,cs);
+    if(wp.length>=2){b[id]=0;return id;}
+    if(wp.length===1){
+      const bl=wp[0];b[bl]=3-p;
+      if(depth>1){const r=vcf(b,p,depth-1,dl);b[bl]=0;b[id]=0;if(r>=0)return id;}
+      else{b[bl]=0;b[id]=0;return id;}
     }
-    return best;
+    b[id]=0;
   }
-  function winPts(b,p,cs){
-    cs=cs||cands(b);const out=[];
-    for(const c of cs){
-      b[c.y][c.x]=p;
-      if(five(b,c.x,c.y,p))out.push(c);
-      b[c.y][c.x]=0;
-    }
-    return out;
+  return -1;
+}
+function best(b2,level,timeMs,aiSide){
+  const b=new Int8Array(SZ);
+  for(let y=0;y<15;y++)for(let x=0;x<15;x++)b[IDX(x,y)]=b2[y][x];
+  const p=aiSide===1?1:2,o=3-p;
+  let stones=0;for(let i=0;i<SZ;i++)if(b[i])stones++;
+  if(stones===0)return {x:7,y:7};
+  if(stones===1){
+    if(!b[IDX(7,7)])return {x:7,y:7};
+    if(p===1){const bk=[[6,6],[8,8],[8,6],[6,8],[7,6],[6,7],[8,7],[7,8]];for(const [x,y] of bk)if(!b[IDX(x,y)])return {x,y};}
+    const bk=[[6,6],[8,8],[8,6],[6,8],[6,7],[7,6],[7,8],[8,7]];for(const [x,y] of bk)if(!b[IDX(x,y)])return {x,y};
   }
-  function fourMoves(b,p,cs,deadline){
-    const out=[];
-    for(const c of cs||cands(b)){
-      b[c.y][c.x]=p;
-      const ok=makeFour(b,c.x,c.y,p);
-      b[c.y][c.x]=0;
-      if(ok)out.push(c);
-      if(Date.now()>deadline)break;
-    }
-    return out;
+  const cs=cands(b);
+  let wp=fivePts(b,p,cs);if(wp.length)return {x:wp[0]%15,y:(wp[0]/15)|0};
+  wp=fivePts(b,o,cs);if(wp.length)return {x:wp[0]%15,y:(wp[0]/15)|0};
+  let myOF=-1,myF4=-1,myO3=-1,huOF=-1,huF4=-1,huO3=-1,huOFv=-1,huF4v=-1,huO3v=-1,myBest=-1,myV=-1;
+  const scored=[];
+  for(const id of cs){
+    const a=pointScore(b,id,p),d=pointScore(b,id,o);
+    scored.push([id,a*1.03+d*0.94]);
+    b[id]=p;let t4=0,t3=0;
+    for(let k=0;k<4;k++){const t=TABLE[codeAt(b,id,p,DIRS[k][0],DIRS[k][1])];if(t===7);else if(t===6)t4+=2;else if(t===5)t4++;else if(t===4)t3+=2;else if(t===3)t3++;}
+    b[id]=0;
+    b[id]=o;let u4=0,u3=0;
+    for(let k=0;k<4;k++){const t=TABLE[codeAt(b,id,o,DIRS[k][0],DIRS[k][1])];if(t===7)u4+=3;else if(t===6)u4+=2;else if(t===5)u4++;else if(t===4)u3+=2;else if(t===3)u3++;}
+    b[id]=0;
+    if(a>myV){myV=a;myBest=id;}
+    if(t4>=2&&myOF<0)myOF=id;
+    if(t4>=1&&t3>=1&&myF4<0)myF4=id;
+    if(t3>=2&&myO3<0)myO3=id;
+    if(u4>=2&&d>huOFv){huOF=id;huOFv=d;}
+    if(u4===1&&u3>=1&&d>huF4v){huF4=id;huF4v=d;}
+    if(u3>=2&&d>huO3v){huO3=id;huO3v=d;}
   }
-  function vcf(b,me,depth,deadline){
-    if(depth<=0||Date.now()>deadline)return null;
-    const hu=3-me,cs=cands(b),fours=fourMoves(b,me,cs,deadline);
-    for(let i=0;i<fours.length&&i<6;i++){
-      const c=fours[i];
-      b[c.y][c.x]=me;
-      const wp=winPts(b,me,cs);
-      if(wp.length!==1){b[c.y][c.x]=0;return c;}
-      const bl=wp[0];b[bl.y][bl.x]=hu;
-      const sub=vcf(b,me,depth-1,deadline);
-      b[bl.y][bl.x]=0;b[c.y][c.x]=0;
-      if(sub)return c;
-      if(Date.now()>deadline)break;
-    }
-    return null;
-  }
-  function best(b,level){
-    const me=2,hu=1,budget=level>=3?800:level===2?450:260,deadline=Date.now()+budget;
-    let stones=0;
-    for(let y=0;y<15;y++)for(let x=0;x<15;x++)if(b[y][x])stones++;
-    if(stones===0)return {x:7,y:7};
-    if(stones===1){
-      if(!b[7][7])return {x:7,y:7};
-      const book=[[6,6],[8,8],[8,6],[6,8],[7,6],[6,7],[8,7],[7,8]];
-      for(const c of book)if(!b[c[1]][c[0]])return {x:c[0],y:c[1]};
-    }
-    let wp=winPts(b,me);if(wp.length)return wp[0];
-    wp=winPts(b,hu);if(wp.length)return wp[0];
-    if(level>=2){const fw=vcf(b,me,level>=3?5:4,deadline);if(fw)return fw;}
-    const cs=cands(b);
-    let myDouble=null,myFour3=null,myDouble3=null;
-    let huOpen4=null,huOpen4v=-1,huFour=null,huFourv=-1,huOpen3=null,huOpen3v=-1;
-    let huBest=null,huBestV=-1,myBest=null,myBestV=-1;
-    for(const c of cs){
-      b[c.y][c.x]=me;const A=shape(b,c.x,c.y,me);const av=pointVal(b,c.x,c.y,me);b[c.y][c.x]=0;
-      b[c.y][c.x]=hu;const D=shape(b,c.x,c.y,hu);const dv=pointVal(b,c.x,c.y,hu);b[c.y][c.x]=0;
-      if(A.five)return c;
-      if(D.five)return c;
-      if(av>myBestV){myBestV=av;myBest=c;}
-      if(dv>huBestV){huBestV=dv;huBest=c;}
-      if(A.four>=2&&!myDouble)myDouble=c;
-      if(A.four>=1&&A.three>=1&&!myFour3)myFour3=c;
-      if(A.three>=2&&!myDouble3)myDouble3=c;
-      if(D.four>=2&&dv>huOpen4v){huOpen4=c;huOpen4v=dv;}
-      if(D.four>=1&&dv>huFourv){huFour=c;huFourv=dv;}
-      if(D.three>=2&&dv>huOpen3v){huOpen3=c;huOpen3v=dv;}
-    }
-    if(huOpen4)return huOpen4;
-    if(myDouble)return myDouble;
-    if(huFour)return huFour;
-    if(myFour3)return myFour3;
-    if(huOpen3)return huOpen3;
-    if(myDouble3)return myDouble3;
-    return root(b,me,deadline)||myBest||cs[0];
-  }
-  return {best,shape,five};
+  if(huOF>=0)return {x:huOF%15,y:(huOF/15)|0};
+  if(myOF>=0)return {x:myOF%15,y:(myOF/15)|0};
+  if(myF4>=0)return {x:myF4%15,y:(myF4/15)|0};
+  if(huF4>=0)return {x:huF4%15,y:(huF4/15)|0};
+  const budget=timeMs||(level>=3?1500:level===2?700:260);
+  const dl=Date.now()+budget;
+  const fw=vcf(b,p,12,dl);if(fw>=0)return {x:fw%15,y:(fw/15)|0};
+  scored.sort((a,c)=>c[1]-a[1]);
+  const cs2=scored.slice(0,level>=2?14:10).map(a=>a[0]);
+  resetEval(b);
+  const r=rootSearch(b,p,cs2,level>=3?14:level===2?8:4,budget);
+  lastInfo={nodes,depth:r.depth,v:r.v};
+  let id=r.id;
+  if(b[id])id=myBest>=0?myBest:cs2[0];
+  return {x:id%15,y:(id/15)|0};
+}
+return {best,fiveAt};
 })();
 function openGomoku(){
   openModal(`<div class="gomo-bar">
       <div class="gomo-diff" id="gomoDiff">
         <button tabindex="0" data-lv="1">高手</button>
         <button tabindex="0" data-lv="2">大师</button>
-        <button tabindex="0" data-lv="3" class="on">地狱</button>
+        <button tabindex="0" data-lv="3" class="on">无敌了</button>
       </div>
       <div class="gomo-msg" id="gomoMsg">轮到你</div>
     </div>
     <div class="gomo-wrap">
       <canvas id="gomoCv" width="450" height="450" aria-label="五子棋棋盘"></canvas>
       <div class="gomo-side">
-        <h4 id="gomoLvName">地狱模式</h4>
-        <p id="gomoLvDesc">AI 会算杀、堵四、抢双三，默认就是最高强度。</p>
+        <h4 id="gomoLvName">无敌了</h4>
+        <p id="gomoLvDesc">棋型评估 + 深度搜索 + VCF 算杀 + 战术防守，全部算法叠加。</p>
         <div class="gomo-stat"><span>手数</span><b id="gomoMoves">0</b></div>
         <button tabindex="0" class="btn btn-pink" onclick="gomoReset()">重新开始</button>
         <button tabindex="0" class="btn btn-ghost" onclick="gomoUndo()">悔一步</button>
@@ -866,8 +905,8 @@ function gomoSetLevel(lv,silent){
   gomo.level=lv;
   document.querySelectorAll('#gomoDiff button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===lv));
   const n=document.getElementById('gomoLvName'),d=document.getElementById('gomoLvDesc');
-  if(n)n.textContent=lv===3?'地狱模式':lv===2?'大师模式':'高手模式';
-  if(d)d.textContent=lv===3?'AI 会算杀、堵四、抢双三，默认就是最高强度。':lv===2?'AI 具备算杀能力，适合有基础的玩家。':'AI 以攻防判断为主，适合熟悉规则后热身。';
+  if(n)n.textContent=lv===3?'无敌了':lv===2?'大师模式':'高手模式';
+  if(d)d.textContent=lv===3?'棋型评估 + 深度搜索 + VCF 算杀 + 战术防守，全部算法叠加。':lv===2?'AI 具备算杀能力，适合有基础的玩家。':'AI 以攻防判断为主，适合熟悉规则后热身。';
   if(!silent){const l=gomo.level;gomoInit();gomo.level=l;gomoSetLevel(l,true);}
 }
 function gomoMsg(t){const el=document.getElementById('gomoMsg');if(el)el.textContent=t;}
@@ -881,7 +920,7 @@ function gomoClick(ev){
   gomo.b[y][x]=1;gomo.last={x,y};gomo.hist.push({x,y});gomo.thinking=true;
   gomoDraw();gomoTick();
   let line=gomoWinLine(1);
-  if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('你赢了。地狱难度也被你破了。');return;}
+  if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('你赢了。无敌了也被你破了。');return;}
   gomoMsg('AI 思考中…');
   const my=gomo;
   setTimeout(()=>{
@@ -890,7 +929,7 @@ function gomoClick(ev){
     if(!m||gomo.b[m.y][m.x]){gomo.thinking=false;gomoMsg('轮到你');return;}
     gomo.b[m.y][m.x]=2;gomo.last=m;gomo.hist.push(m);gomoDraw();gomoTick();
     line=gomoWinLine(2);
-    if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('AI 五连。地狱模式，果然还是太难了。');return;}
+    if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('AI 五连。无敌了，名不虚传。');return;}
     gomo.thinking=false;gomoMsg('轮到你');
   },40);
 }
@@ -955,7 +994,7 @@ function lvOf(u){return u&&u.isAdmin?1000:((u&&u.level)||0);}
 function expOf(u){return u&&u.isAdmin?'满级':((u&&u.exp)||0);}
 function addExp(name,amt){const u=DB.users.find(x=>x.name===name);if(!u)return;u.exp=(u.exp||0)+amt;if(u.isAdmin){u.level=1000;return;}let l=0;while(l<1000&&u.exp>=expForLevel(l+1))l++;u.level=l;}
 function nextId(){return Date.now()+Math.floor(Math.random()*1000);}
-const APP_VERSION='v11'; // bump to force clearing stale browser cache of old data
+const APP_VERSION='v12'; // bump to force clearing stale browser cache of old data
 async function loadDB(){
   const keys=Object.keys(DATA_FILES);
   // if browser cached data from an older app version, discard it so we start from server
