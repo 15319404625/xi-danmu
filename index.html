@@ -200,6 +200,26 @@ input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0
 .modal label{display:block;font-size:13px;color:var(--fg-2);margin:12px 0 4px;font-weight:600}
 .modal input,.modal textarea,.modal select{width:100%}
 .modal textarea{min-height:88px;resize:vertical}
+.modal.wide{width:min(740px,94vw)}
+.gomo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.gomo-diff{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:2px}
+.gomo-diff button{border:0;background:none;color:var(--fg-2);font-size:12px;font-weight:600;padding:5px 13px;border-radius:var(--radius-full);cursor:pointer;font-family:inherit;line-height:1.5}
+.gomo-diff button.on{background:var(--brand-fill);color:#fff}
+.gomo-msg{font-size:13px;color:var(--brand);font-weight:600}
+.gomo-wrap{display:flex;gap:20px;align-items:flex-start;justify-content:center;text-align:left}
+.gomo-wrap canvas{display:block;background:#f5e6c8;border-radius:10px;cursor:pointer;width:450px;max-width:100%;height:auto;touch-action:manipulation;box-shadow:0 1px 2px rgba(15,19,25,.06),0 8px 24px rgba(15,19,25,.08)}
+.gomo-side{width:190px;flex:0 0 auto}
+.gomo-side h4{font-size:14px;margin:0 0 6px}
+.gomo-side p{font-size:12px;color:var(--fg-3);line-height:1.65;margin:0 0 14px}
+.gomo-stat{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--fg-2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:9px 0;margin-bottom:14px}
+.gomo-stat b{color:var(--fg);font-size:15px;font-variant-numeric:tabular-nums}
+.gomo-side .btn{width:100%;margin-bottom:8px}
+@media(max-width:700px){
+  .modal.wide{width:94vw;padding:18px}
+  .gomo-wrap{flex-direction:column;align-items:center}
+  .gomo-side{width:100%;max-width:100%}
+  .gomo-bar{margin-bottom:10px}
+}
 .typepick{display:flex;gap:10px;margin-bottom:8px}
 .typepick div{flex:1;border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;transition:border-color var(--dur-1),background-color var(--dur-1)}
 .typepick div:hover{border-color:var(--border-strong)}
@@ -597,84 +617,314 @@ window.addEventListener('scroll',()=>{
   const b=document.getElementById('toTop');if(!b)return;
   b.classList.toggle('show',window.scrollY>600);
 },{passive:true});
-// ===== 五子棋 · 与 AI 对战（AI 攻防双评估，超级难） =====
+// ===== 五子棋 · 地狱难度 AI =====
 let gomo=null;const GOMO_DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+const GomoEngine=(function(){
+  const DIRS=GOMO_DIRS,WINV=1e9,W=[0,2,22,340,5600,1200000];
+  const WINS=[],PW=[];
+  for(let y=0;y<15;y++)for(let x=0;x<15;x++)for(let k=0;k<4;k++){
+    const dx=DIRS[k][0],dy=DIRS[k][1],ex=x+dx*4,ey=y+dy*4;
+    if(ex<0||ex>14||ey<0||ey>14)continue;
+    const w=[];for(let i=0;i<5;i++)w.push((y+dy*i)*15+(x+dx*i));
+    WINS.push(w);
+  }
+  for(let j=0;j<225;j++)PW[j]=[];
+  WINS.forEach((w,wi)=>{for(const id of w)PW[id].push(wi);});
+  function five(b,x,y,p){
+    for(const [dx,dy] of DIRS){
+      let c=1;
+      for(const s of [1,-1]){
+        let i=1;while(true){const nx=x+dx*i*s,ny=y+dy*i*s;if(nx<0||nx>14||ny<0||ny>14||b[ny][nx]!==p)break;c++;i++;}
+      }
+      if(c>=5)return true;
+    }
+    return false;
+  }
+  function line(b,x,y,dx,dy,p){
+    let s='';
+    for(let i=-5;i<=5;i++){
+      if(i===0){s+='1';continue;}
+      const nx=x+dx*i,ny=y+dy*i;
+      if(nx<0||nx>14||ny<0||ny>14){s+='2';continue;}
+      const v=b[ny][nx];
+      s+=v===0?'0':(v===p?'1':'2');
+    }
+    return s;
+  }
+  function shape(b,x,y,p){
+    let four=0,three=0,fiveN=0;
+    for(const [dx,dy] of DIRS){
+      const t=line(b,x,y,dx,dy,p);
+      if(t.indexOf('11111')>=0){fiveN++;continue;}
+      if(/011110/.test(t)){four+=2;continue;}
+      if(/011112|211110|11011|10111|11101/.test(t)){four+=1;continue;}
+      if(/001110|011100|010110|011010/.test(t)){three+=2;continue;}
+      if(/211100|001112|211010|010112|11001|10011|10101/.test(t))three+=1;
+    }
+    return {five:fiveN,four,three};
+  }
+  function makeFour(b,x,y,p){
+    for(const [dx,dy] of DIRS){
+      const t=line(b,x,y,dx,dy,p);
+      if(t.indexOf('11111')>=0)return true;
+      if(/011110|011112|211110|11011|10111|11101/.test(t))return true;
+    }
+    return false;
+  }
+  function evalBoard(b,me){
+    const opp=3-me;let s=0;
+    for(const w of WINS){
+      let a=0,o=0;
+      for(const id of w){const v=b[(id/15)|0][id%15];if(v===me)a++;else if(v===opp)o++;}
+      if(o===0)s+=W[a];else if(a===0)s-=W[o]*1.06;
+    }
+    return s;
+  }
+  function pointVal(b,x,y,p){
+    const opp=3-p;let s=0;
+    for(const wi of PW[y*15+x]){
+      let a=0,o=0;
+      for(const id of WINS[wi]){const v=b[(id/15)|0][id%15];if(v===p)a++;else if(v===opp)o++;}
+      if(o===0)s+=W[a];
+    }
+    return s;
+  }
+  function cands(b){
+    const seen=new Uint8Array(225),out=[];let any=false;
+    for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+      if(!b[y][x])continue;any=true;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+        if(!dx&&!dy)continue;
+        const nx=x+dx,ny=y+dy;
+        if(nx<0||nx>14||ny<0||ny>14||b[ny][nx])continue;
+        const id=ny*15+nx;if(seen[id])continue;seen[id]=1;out.push({x:nx,y:ny});
+      }
+    }
+    if(!any)out.push({x:7,y:7});
+    return out;
+  }
+  function gen(b,me,limit){
+    const arr=cands(b).map(c=>({x:c.x,y:c.y,s:pointVal(b,c.x,c.y,me)*1.05+pointVal(b,c.x,c.y,3-me)}));
+    arr.sort((p,q)=>q.s-p.s);
+    return arr.slice(0,limit);
+  }
+  let nodes=0;
+  function search(b,me,depth,alpha,beta,ply,deadline){
+    nodes++;
+    if(depth<=0)return evalBoard(b,me);
+    if((nodes&31)===0&&Date.now()>deadline)return evalBoard(b,me);
+    const lim=ply===0?10:(depth>=4?8:depth>=2?6:5);
+    const cs=gen(b,me,lim);let best=-WINV*2;
+    for(const c of cs){
+      b[c.y][c.x]=me;
+      let v;
+      if(five(b,c.x,c.y,me))v=WINV-ply*100;
+      else v=-search(b,3-me,depth-1,-beta,-alpha,ply+1,deadline);
+      b[c.y][c.x]=0;
+      if(v>best)best=v;
+      if(v>alpha)alpha=v;
+      if(alpha>=beta)break;
+    }
+    return best;
+  }
+  function root(b,me,deadline){
+    const cs=gen(b,me,10);
+    if(!cs.length)return null;
+    let best=cs[0],depth=2;
+    while(depth<=6){
+      let alpha=-WINV*2,lb=null,lv=-WINV*2;
+      for(let i=0;i<cs.length;i++){
+        const c=cs[i];
+        b[c.y][c.x]=me;
+        let v;
+        if(five(b,c.x,c.y,me))v=WINV;
+        else v=-search(b,3-me,depth-1,-WINV*2,-alpha,1,deadline);
+        b[c.y][c.x]=0;
+        if(v>lv){lv=v;lb=c;}
+        if(v>alpha)alpha=v;
+        if(Date.now()>deadline&&i>=2)break;
+      }
+      if(lb)best=lb;
+      const bi=cs.findIndex(c=>c.x===best.x&&c.y===best.y);
+      if(bi>0)cs.unshift(cs.splice(bi,1)[0]);
+      if(lv>=WINV/2||Date.now()>deadline)break;
+      depth+=2;
+    }
+    return best;
+  }
+  function winPts(b,p,cs){
+    cs=cs||cands(b);const out=[];
+    for(const c of cs){
+      b[c.y][c.x]=p;
+      if(five(b,c.x,c.y,p))out.push(c);
+      b[c.y][c.x]=0;
+    }
+    return out;
+  }
+  function fourMoves(b,p,cs,deadline){
+    const out=[];
+    for(const c of cs||cands(b)){
+      b[c.y][c.x]=p;
+      const ok=makeFour(b,c.x,c.y,p);
+      b[c.y][c.x]=0;
+      if(ok)out.push(c);
+      if(Date.now()>deadline)break;
+    }
+    return out;
+  }
+  function vcf(b,me,depth,deadline){
+    if(depth<=0||Date.now()>deadline)return null;
+    const hu=3-me,cs=cands(b),fours=fourMoves(b,me,cs,deadline);
+    for(let i=0;i<fours.length&&i<6;i++){
+      const c=fours[i];
+      b[c.y][c.x]=me;
+      const wp=winPts(b,me,cs);
+      if(wp.length!==1){b[c.y][c.x]=0;return c;}
+      const bl=wp[0];b[bl.y][bl.x]=hu;
+      const sub=vcf(b,me,depth-1,deadline);
+      b[bl.y][bl.x]=0;b[c.y][c.x]=0;
+      if(sub)return c;
+      if(Date.now()>deadline)break;
+    }
+    return null;
+  }
+  function best(b,level){
+    const me=2,hu=1,budget=level>=3?800:level===2?450:260,deadline=Date.now()+budget;
+    let stones=0;
+    for(let y=0;y<15;y++)for(let x=0;x<15;x++)if(b[y][x])stones++;
+    if(stones===0)return {x:7,y:7};
+    if(stones===1){
+      if(!b[7][7])return {x:7,y:7};
+      const book=[[6,6],[8,8],[8,6],[6,8],[7,6],[6,7],[8,7],[7,8]];
+      for(const c of book)if(!b[c[1]][c[0]])return {x:c[0],y:c[1]};
+    }
+    let wp=winPts(b,me);if(wp.length)return wp[0];
+    wp=winPts(b,hu);if(wp.length)return wp[0];
+    if(level>=2){const fw=vcf(b,me,level>=3?5:4,deadline);if(fw)return fw;}
+    const cs=cands(b);
+    let myDouble=null,myFour3=null,myDouble3=null;
+    let huOpen4=null,huOpen4v=-1,huFour=null,huFourv=-1,huOpen3=null,huOpen3v=-1;
+    let huBest=null,huBestV=-1,myBest=null,myBestV=-1;
+    for(const c of cs){
+      b[c.y][c.x]=me;const A=shape(b,c.x,c.y,me);const av=pointVal(b,c.x,c.y,me);b[c.y][c.x]=0;
+      b[c.y][c.x]=hu;const D=shape(b,c.x,c.y,hu);const dv=pointVal(b,c.x,c.y,hu);b[c.y][c.x]=0;
+      if(A.five)return c;
+      if(D.five)return c;
+      if(av>myBestV){myBestV=av;myBest=c;}
+      if(dv>huBestV){huBestV=dv;huBest=c;}
+      if(A.four>=2&&!myDouble)myDouble=c;
+      if(A.four>=1&&A.three>=1&&!myFour3)myFour3=c;
+      if(A.three>=2&&!myDouble3)myDouble3=c;
+      if(D.four>=2&&dv>huOpen4v){huOpen4=c;huOpen4v=dv;}
+      if(D.four>=1&&dv>huFourv){huFour=c;huFourv=dv;}
+      if(D.three>=2&&dv>huOpen3v){huOpen3=c;huOpen3v=dv;}
+    }
+    if(huOpen4)return huOpen4;
+    if(myDouble)return myDouble;
+    if(huFour)return huFour;
+    if(myFour3)return myFour3;
+    if(huOpen3)return huOpen3;
+    if(myDouble3)return myDouble3;
+    return root(b,me,deadline)||myBest||cs[0];
+  }
+  return {best,shape,five};
+})();
 function openGomoku(){
-  openModal(`<div style="text-align:center">
-    <h3 style="margin:0 0 6px">五子棋 · 你执黑先手，AI 执白</h3>
-    <div style="margin-bottom:8px">
-      <button tabindex="0" class="btn btn-ghost" onclick="gomoReset()" style="margin-right:6px">重新开始</button>
-      <span id="gomoMsg" style="color:var(--brand);font-weight:600"></span>
+  openModal(`<div class="gomo-bar">
+      <div class="gomo-diff" id="gomoDiff">
+        <button tabindex="0" data-lv="1">高手</button>
+        <button tabindex="0" data-lv="2">大师</button>
+        <button tabindex="0" data-lv="3" class="on">地狱</button>
+      </div>
+      <div class="gomo-msg" id="gomoMsg">轮到你</div>
     </div>
-    <canvas id="gomoCv" width="450" height="450" style="background:#f5e6c8;border-radius:var(--radius);cursor:pointer;max-width:92vw"></canvas>
-    <div style="font-size:12px;color:var(--fg-3);margin-top:6px">点击棋盘落子，先连成五子者胜</div>
-  </div>`);
+    <div class="gomo-wrap">
+      <canvas id="gomoCv" width="450" height="450" aria-label="五子棋棋盘"></canvas>
+      <div class="gomo-side">
+        <h4 id="gomoLvName">地狱模式</h4>
+        <p id="gomoLvDesc">AI 会算杀、堵四、抢双三，默认就是最高强度。</p>
+        <div class="gomo-stat"><span>手数</span><b id="gomoMoves">0</b></div>
+        <button tabindex="0" class="btn btn-pink" onclick="gomoReset()">重新开始</button>
+        <button tabindex="0" class="btn btn-ghost" onclick="gomoUndo()">悔一步</button>
+      </div>
+    </div>`);
+  const box=document.getElementById('modalBox');if(box)box.classList.add('wide');
   gomoInit();
-  const cv=document.getElementById('gomoCv');
-  if(cv){cv.onclick=gomoClick;gomoMsg('轮到你，点击棋盘落子');}
+  const cv=document.getElementById('gomoCv');if(cv)cv.onclick=gomoClick;
+  document.querySelectorAll('#gomoDiff button').forEach(b=>{
+    b.onclick=()=>gomoSetLevel(+b.dataset.lv);
+  });
 }
-function gomoInit(){gomo={b:Array.from({length:15},()=>Array(15).fill(0)),over:false,last:null};gomoDraw();}
-function gomoReset(){if(!gomo)return;gomoInit();gomoMsg('轮到你，点击棋盘落子');}
+function gomoInit(){
+  gomo={b:Array.from({length:15},()=>Array(15).fill(0)),over:false,last:null,thinking:false,hist:[],level:(gomo&&gomo.level)||3,winLine:null};
+  gomoDraw();gomoMsg('轮到你，点击棋盘落子');
+  const m=document.getElementById('gomoMoves');if(m)m.textContent='0';
+}
+function gomoReset(){if(!gomo)return;const lv=gomo.level;gomoInit();gomo.level=lv;gomoSetLevel(lv,true);}
+function gomoSetLevel(lv,silent){
+  if(!gomo)return;
+  gomo.level=lv;
+  document.querySelectorAll('#gomoDiff button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===lv));
+  const n=document.getElementById('gomoLvName'),d=document.getElementById('gomoLvDesc');
+  if(n)n.textContent=lv===3?'地狱模式':lv===2?'大师模式':'高手模式';
+  if(d)d.textContent=lv===3?'AI 会算杀、堵四、抢双三，默认就是最高强度。':lv===2?'AI 具备算杀能力，适合有基础的玩家。':'AI 以攻防判断为主，适合熟悉规则后热身。';
+  if(!silent){const l=gomo.level;gomoInit();gomo.level=l;gomoSetLevel(l,true);}
+}
 function gomoMsg(t){const el=document.getElementById('gomoMsg');if(el)el.textContent=t;}
 function gomoClick(ev){
-  if(!gomo||gomo.over)return;
+  if(!gomo||gomo.over||gomo.thinking)return;
   const cv=document.getElementById('gomoCv');if(!cv)return;
   const r=cv.getBoundingClientRect(),cell=30;
-  // map display pixels back to the 450px internal board so scaling (mobile 92vw) doesn't misplace moves
   const px=(ev.clientX-r.left)/r.width*450,py=(ev.clientY-r.top)/r.height*450;
   const x=Math.round(px/cell-0.5),y=Math.round(py/cell-0.5);
   if(x<0||x>14||y<0||y>14||gomo.b[y][x])return;
-  gomo.b[y][x]=1;gomo.last={x,y};gomoDraw();
-  if(gomoWin(1)){gomo.over=true;gomoMsg('你赢了！点击「重新开始」再来一局');return;}
-  gomoMsg('AI 思考中...');
-  setTimeout(()=>{const m=gomoAiBest();if(!m||!gomo||gomo.over)return;gomo.b[m.y][m.x]=2;gomo.last=m;gomoDraw();if(gomoWin(2)){gomo.over=true;gomoMsg('😈 AI 赢了！它太强了，再来一局？');return;}gomoMsg('轮到你');},60);
+  gomo.b[y][x]=1;gomo.last={x,y};gomo.hist.push({x,y});gomo.thinking=true;
+  gomoDraw();gomoTick();
+  let line=gomoWinLine(1);
+  if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('你赢了。地狱难度也被你破了。');return;}
+  gomoMsg('AI 思考中…');
+  const my=gomo;
+  setTimeout(()=>{
+    if(!gomo||gomo!==my||gomo.over)return;
+    const m=GomoEngine.best(gomo.b,gomo.level||3);
+    if(!m||gomo.b[m.y][m.x]){gomo.thinking=false;gomoMsg('轮到你');return;}
+    gomo.b[m.y][m.x]=2;gomo.last=m;gomo.hist.push(m);gomoDraw();gomoTick();
+    line=gomoWinLine(2);
+    if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('AI 五连。地狱模式，果然还是太难了。');return;}
+    gomo.thinking=false;gomoMsg('轮到你');
+  },40);
 }
-function gomoWin(p){
+function gomoTick(){const m=document.getElementById('gomoMoves');if(m&&gomo)m.textContent=String(gomo.hist.length);}
+function gomoUndo(){
+  if(!gomo||gomo.thinking)return;
+  if(!gomo.hist.length)return;
+  let n=0;
+  while(gomo.hist.length&&n<2){const m=gomo.hist.pop();if(gomo.b[m.y][m.x]){gomo.b[m.y][m.x]=0;n++;}}
+  gomo.over=false;gomo.winLine=null;
+  gomo.last=gomo.hist.length?gomo.hist[gomo.hist.length-1]:null;
+  gomoDraw();gomoTick();gomoMsg('已悔棋，轮到你');
+}
+function gomoWinLine(p){
+  if(!gomo)return null;
   const b=gomo.b;
   for(let y=0;y<15;y++)for(let x=0;x<15;x++){
     if(b[y][x]!==p)continue;
     for(const [dx,dy] of GOMO_DIRS){
-      let n=1;for(let s=1;s<5;s++){const nx=x+dx*s,ny=y+dy*s;if(nx>14||ny>14||b[ny][nx]!==p)break;n++;}
-      if(n>=5)return true;
+      let ok=true;const cells=[[x,y]];
+      for(let s=1;s<5;s++){
+        const nx=x+dx*s,ny=y+dy*s;
+        if(nx<0||nx>14||ny<0||ny>14||b[ny][nx]!==p){ok=false;break;}
+        cells.push([nx,ny]);
+      }
+      if(ok)return cells;
     }
   }
-  return false;
+  return null;
 }
-function gomoScore(b,x,y,player){
-  let best=0;
-  for(const [dx,dy] of GOMO_DIRS){
-    let cnt=1,open=0;
-    for(let s=1;s<=4;s++){const nx=x+dx*s,ny=y+dy*s;if(nx<0||nx>14||ny<0||ny>14)break;if(b[ny][nx]===player)cnt++;else{if(b[ny][nx]===0)open++;break;}}
-    for(let s=1;s<=4;s++){const nx=x-dx*s,ny=y-dy*s;if(nx<0||nx>14||ny<0||ny>14)break;if(b[ny][nx]===player)cnt++;else{if(b[ny][nx]===0)open++;break;}}
-    let v=0;
-    if(cnt>=5)v=100000;
-    else if(cnt===4)v=open>0?12000:1200;
-    else if(cnt===3)v=open===2?1500:(open>0?250:20);
-    else if(cnt===2)v=open===2?180:(open>0?25:3);
-    else if(cnt===1)v=open>0?6:0;
-    if(v>best)best=v;
-  }
-  return best;
-}
-function gomoAiBest(){
-  let empty=true;
-  for(let y=0;y<15&&empty;y++)for(let x=0;x<15;x++)if(gomo.b[y][x]){empty=false;break;}
-  if(empty)return {x:7,y:7};
-  let best=null,bestScore=-1;
-  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-    if(gomo.b[y][x])continue;
-    const atk=gomoScore(gomo.b,x,y,2);
-    const def=gomoScore(gomo.b,x,y,1);
-    let s=atk;
-    if(def>=12000)s=def+2;            // 必须堵对方成五/活四
-    else if(def>=1500)s=Math.max(s,def+1); // 堵对方活三/冲四
-    else s+=def*0.85;                 // 常规防守
-    if(s>bestScore){bestScore=s;best={x,y};}
-  }
-  return best;
-}
+function gomoWin(p){return !!gomoWinLine(p);}
+function gomoAiBest(){return GomoEngine.best(gomo.b,gomo.level||3);}
 function gomoDraw(){
-  const cv=document.getElementById('gomoCv');if(!cv)return;
+  const cv=document.getElementById('gomoCv');if(!cv||!gomo)return;
   const ctx=cv.getContext('2d'),cell=30,N=15;
   ctx.clearRect(0,0,cv.width,cv.height);
   ctx.fillStyle='#f5e6c8';ctx.fillRect(0,0,cv.width,cv.height);
@@ -683,24 +933,29 @@ function gomoDraw(){
     ctx.beginPath();ctx.moveTo(cell/2,cell/2+i*cell);ctx.lineTo(cv.width-cell/2,cell/2+i*cell);ctx.stroke();
     ctx.beginPath();ctx.moveTo(cell/2+i*cell,cell/2);ctx.lineTo(cell/2+i*cell,cv.height-cell/2);ctx.stroke();
   }
-  // 星位
   ctx.fillStyle='#8a6d3b';
   [[3,3],[11,3],[3,11],[11,11],[7,7]].forEach(([sx,sy])=>{ctx.beginPath();ctx.arc(cell/2+sx*cell,cell/2+sy*cell,3,0,Math.PI*2);ctx.fill();});
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const v=gomo.b[y][x];if(!v)continue;
     ctx.beginPath();ctx.arc(cell/2+x*cell,cell/2+y*cell,cell*0.42,0,Math.PI*2);
     ctx.fillStyle=v===1?'#111':'#fefefe';ctx.fill();
-    if(v===2){ctx.strokeStyle='var(--fg-3)';ctx.lineWidth=1;ctx.stroke();}
+    if(v===2){ctx.strokeStyle='#9AA3AE';ctx.lineWidth=1;ctx.stroke();}
   }
-  if(gomo&&gomo.last){const {x,y}=gomo.last;ctx.beginPath();ctx.arc(cell/2+x*cell,cell/2+y*cell,3,0,Math.PI*2);ctx.fillStyle='#FB7299';ctx.fill();}
+  if(gomo.winLine){
+    const a=gomo.winLine[0],z=gomo.winLine[4];
+    ctx.strokeStyle='#C62A5D';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(cell/2+a[0]*cell,cell/2+a[1]*cell);ctx.lineTo(cell/2+z[0]*cell,cell/2+z[1]*cell);ctx.stroke();
+  }
+  if(gomo.last){const {x,y}=gomo.last;ctx.beginPath();ctx.arc(cell/2+x*cell,cell/2+y*cell,4,0,Math.PI*2);ctx.fillStyle='#FB7299';ctx.fill();}
 }
+
 async function hashPw(p){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');}
 function expForLevel(L){return L*(L+1)*5;}
 function lvOf(u){return u&&u.isAdmin?1000:((u&&u.level)||0);}
 function expOf(u){return u&&u.isAdmin?'满级':((u&&u.exp)||0);}
 function addExp(name,amt){const u=DB.users.find(x=>x.name===name);if(!u)return;u.exp=(u.exp||0)+amt;if(u.isAdmin){u.level=1000;return;}let l=0;while(l<1000&&u.exp>=expForLevel(l+1))l++;u.level=l;}
 function nextId(){return Date.now()+Math.floor(Math.random()*1000);}
-const APP_VERSION='v10'; // bump to force clearing stale browser cache of old data
+const APP_VERSION='v11'; // bump to force clearing stale browser cache of old data
 async function loadDB(){
   const keys=Object.keys(DATA_FILES);
   // if browser cached data from an older app version, discard it so we start from server
@@ -1458,7 +1713,7 @@ async function setLv(id,lv){const u=DB.users.find(x=>x.id===id);if(!u)return;if(
 async function delDm(id){DB.danmu=DB.danmu.filter(d=>d.id!==id);await writeSafe('data/danmaku.json',DB.danmu,d=>d.id,'删弹幕');renderAdmin(document.getElementById('adminSearch')?.value||'');}
 
 function openModal(h){document.getElementById('modalBox').innerHTML=h;document.getElementById('mask').classList.add('show');}
-function closeModal(){document.getElementById('mask').classList.remove('show');}
+function closeModal(){document.getElementById('mask').classList.remove('show');const mb=document.getElementById('modalBox');if(mb)mb.classList.remove('wide');}
 function confirmAction(msg,onOk){openModal(`<h2 style="margin-bottom:12px">确认操作</h2><p style="line-height:1.7;color:var(--fg);margin-bottom:18px">${msg}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button tabindex="0" class="btn btn-ghost" onclick="closeModal()">取消</button><button tabindex="0" class="btn btn-pink" onclick="(window.__cfok||function(){})()">确认</button></div>`);window.__cfok=onOk;}
 document.getElementById('mask').onclick=e=>{if(e.target.id==='mask')closeModal();};
 document.addEventListener('contextmenu',e=>{if(e.target.closest('video'))e.preventDefault();});
