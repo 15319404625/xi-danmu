@@ -460,6 +460,13 @@ function routeHash(){
   return true;
 }
 window.addEventListener('popstate',()=>{try{routeHash();}catch(e){}});
+function goHomeReplace(){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));
+  const el=document.getElementById('page-home');if(el)el.classList.add('show');
+  window.scrollTo(0,0);
+  history.replaceState(null,'','#/');
+  loadHome();
+}
 function go(p){
   if(p!=='profile')_routeProfile='';
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));
@@ -1041,7 +1048,7 @@ function renderDetail(w){
   const au=encodeURIComponent(w.author||'');
   const liked=!!(me&&(w.likes||[]).includes(me.name));
   document.getElementById('page-detail').innerHTML=`<div class="detail" oncontextmenu="${w.type==='video'?'return false':''}">
-    <div class="toolbar">${me&&me.isAdmin&&fromReview?`<button tabindex="0" class="btn btn-ghost" onclick="backReview()"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>返回到审核区</button>`:''}<button tabindex="0" class="btn btn-ghost" onclick="go('home');history.replaceState(null,'','#/')"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>返回</button><button tabindex="0" class="btn btn-ghost" onclick="copyLink()"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>复制链接</button><span style="color:var(--fg-3);font-size:12px">ID ${w.id}</span></div>
+    <div class="toolbar">${me&&me.isAdmin&&fromReview?`<button tabindex="0" class="btn btn-ghost" onclick="backReview()"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>返回到审核区</button>`:''}<button tabindex="0" class="btn btn-ghost" onclick="goHomeReplace()"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>返回</button><button tabindex="0" class="btn btn-ghost" onclick="copyLink()"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>复制链接</button><span style="color:var(--fg-3);font-size:12px">ID ${w.id}</span></div>
     ${player}
     <div class="info-row">
       <div tabindex="0" class="avatar" onclick="showUser('${esc(w.author)}')" aria-hidden="true">${esc((w.author||'?')[0])}</div>
