@@ -3,180 +3,364 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>鸽子视频观看站</title>
+<title>鸽子视频 · 看视频、发弹幕、交同好</title>
+<meta name="description" content="鸽子视频是一个轻量的视频与图文社区：看视频、发弹幕、评论互动、关注作者、私信聊天，全部在浏览器里完成。">
+<meta name="theme-color" content="#D6336C">
 <style>
+/* ===== web-craft tokens · 内容社区：克制、内容优先 ===== */
+:root{
+  --brand:#C62A5D;--brand-fill:#D6336C;--brand-hover:#BF2A5F;--brand-press:#A82350;--brand-soft:#FFF0F5;--brand-ink:#7E1B3F;
+  --bg:#F6F7F9;--surface:#FFFFFF;--surface-2:#F1F3F6;--surface-3:#E8ECF1;
+  --fg:#0F1319;--fg-2:#4B5563;--fg-3:#6B7685;
+  --border:#E5E9EF;--border-strong:#D3DAE3;
+  --ok:#0F7A55;--warn:#B45309;--danger:#C02B2B;
+  --on-brand:#FFFFFF;--media-bg:#0B0E14;
+  --radius:8px;--radius-sm:4px;--radius-full:999px;
+  --sh-1:0 1px 2px rgba(16,24,40,.06);
+  --sh-2:0 1px 2px rgba(16,24,40,.06),0 8px 24px -8px rgba(16,24,40,.14);
+  --sh-3:0 2px 4px rgba(16,24,40,.06),0 20px 48px -12px rgba(16,24,40,.24);
+  --dur-1:120ms;--dur-2:200ms;--dur-3:280ms;
+  --ease:cubic-bezier(.2,.8,.2,1);--ease-out:cubic-bezier(.16,1,.3,1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --maxw:1200px;
+}
+body.dark{
+  --brand:#FF85AB;--brand-fill:#C92B60;--brand-hover:#D63D70;--brand-press:#F06C96;--brand-soft:#3A1A26;--brand-ink:#FFC2D6;
+  --bg:#0F1115;--surface:#161A20;--surface-2:#1E242C;--surface-3:#262E38;
+  --fg:#E8EBEF;--fg-2:#AEB8C4;--fg-3:#8A94A1;
+  --border:#262E38;--border-strong:#333C48;
+  --ok:#5BBFA0;--warn:#E0A458;--danger:#F07A7A;
+  --sh-1:0 1px 2px rgba(0,0,0,.4);
+  --sh-2:0 1px 2px rgba(0,0,0,.4),0 8px 24px -8px rgba(0,0,0,.6);
+  --sh-3:0 2px 4px rgba(0,0,0,.4),0 20px 48px -12px rgba(0,0,0,.7);
+}
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--pink:#FB7299;--blue:#00AEEC;--glass:rgba(255,255,255,.55)}
-body.dark{background:#1a1a2e;color:#eee}
-body.dark .nav,body.dark .cats,body.dark .card,body.dark .info-row,body.dark .detail,body.dark .post-view{background:rgba(40,40,60,.7);color:#eee;border-color:rgba(255,255,255,.1)}
-body.dark .btn-ghost{background:rgba(255,255,255,.1);color:#eee}
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(251,114,153,.3)}50%{box-shadow:0 0 40px rgba(251,114,153,.6)}}
-.page.show{animation:fadeUp .35s ease-out}
-.card{animation:fadeUp .4s ease-out both}
-.btn:active{transform:scale(.96)}
-.btn{transition:all .2s}
-.card .thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.3),transparent 50%);opacity:0;transition:opacity .2s}
-.card:hover .thumb::after{opacity:1}
-input,textarea,select{transition:box-shadow .2s}
-input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(251,114,153,.15)}
-.upload-btn{transition:transform .2s,box-shadow .2s}
-.upload-btn:hover{transform:scale(1.1);box-shadow:0 0 20px rgba(251,114,153,.5)}
-.cats span{transition:all .2s}
-.cats span:hover{color:var(--pink)}
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#ffeef5 0%,#e8f4ff 50%,#f0e8ff 100%);background-attachment:fixed;color:#18191c;min-height:100vh}
-.glass{background:rgba(255,255,255,.55);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.6);border-radius:16px;box-shadow:0 8px 32px rgba(31,38,135,.1)}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font-family:var(--font);font-size:15px;line-height:1.65;color:var(--fg);background:var(--bg);min-height:100vh;padding-bottom:8px;-webkit-font-smoothing:antialiased}
+body.dark{color-scheme:dark}
 a{color:inherit;text-decoration:none}
-button{cursor:pointer;border:none;font-family:inherit}
-input,textarea,select{font-family:inherit;outline:none}
-.nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.55);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.6);display:flex;align-items:center;padding:0 24px;height:56px;gap:16px}
-.logo{font-size:22px;font-weight:900;color:var(--pink);cursor:pointer;white-space:nowrap}
-.nav .search{flex:1;max-width:360px;display:flex;background:#f1f2f3;border-radius:8px;overflow:hidden}
-.nav .search input{flex:1;border:none;background:transparent;padding:8px 12px;font-size:14px}
-.nav .search button{background:transparent;padding:0 14px;color:#61666d}
-.nav .right{display:flex;align-items:center;gap:12px;margin-left:auto}
-.avatar{width:36px;height:36px;border-radius:50%;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;overflow:hidden;flex-shrink:0}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.btn{padding:7px 16px;border-radius:8px;font-size:14px}
-.btn-pink{background:linear-gradient(135deg,var(--pink),#ff9eb8);color:#fff;box-shadow:0 4px 16px rgba(251,114,153,.4)}
-.btn-ghost{background:rgba(255,255,255,.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.6)}
-.upload-btn{background:var(--pink);color:#fff;width:40px;height:40px;border-radius:50%;font-size:22px;display:flex;align-items:center;justify-content:center}
-.cats{background:rgba(255,255,255,.4);backdrop-filter:blur(20px);display:flex;gap:20px;padding:0 24px;height:42px;align-items:center;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,.5)}
-.cats span{white-space:nowrap;color:#61666d;font-size:14px;cursor:pointer;padding:4px 0}
-.cats span.active{color:var(--pink);font-weight:700}
-.banner{margin:16px 24px;border-radius:12px;background:linear-gradient(120deg,#FB7299,#00AEEC);color:#fff;padding:32px}
-.banner h1{font-size:30px;margin-bottom:6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;padding:16px 24px}
-.card{background:rgba(255,255,255,.6);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.6);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .25s,box-shadow .25s;box-shadow:0 4px 20px rgba(31,38,135,.08)}
-.card:hover{transform:translateY(-3px)}
-@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.skeleton{background:linear-gradient(90deg,#eceef0 25%,#f7f8fa 37%,#eceef0 63%);background-size:400% 100%;animation:shimmer 1.4s ease-in-out infinite}
-body.dark .skeleton{background:linear-gradient(90deg,#2a2a40 25%,#353550 37%,#2a2a40 63%);background-size:400% 100%}
-.skel-card{cursor:default}
-.skel-line{height:12px;border-radius:6px;margin:8px 16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:9px 12px;outline:none;transition:border-color var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:var(--radius-sm)}
+::placeholder{color:var(--fg-3)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:var(--radius-full);border:2px solid var(--bg)}
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex-shrink:0}
+.ico.lg{width:20px;height:20px;vertical-align:-4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.linklike{color:inherit;font:inherit;padding:0;border:0;background:none;cursor:pointer;text-align:left}
+.linklike:hover{color:var(--brand)}
+
+/* ===== 顶栏 ===== */
+.notice{background:var(--brand-soft);color:var(--brand);text-align:center;padding:6px 40px;font-size:12px;position:relative}
+.notice .x{position:absolute;right:8px;top:0;bottom:0;width:28px;color:var(--brand);opacity:.7}
+.notice .x:hover{opacity:1}
+.nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:12px;height:60px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.02em;cursor:pointer;white-space:nowrap}
+.logo .dot{width:10px;height:10px;border-radius:var(--radius-full);background:var(--brand)}
+.nav .search{flex:1;max-width:380px;display:flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid transparent;border-radius:var(--radius-full);padding:0 6px 0 12px;height:38px;transition:border-color var(--dur-1)}
+.nav .search:focus-within{border-color:var(--border-strong);background:var(--surface)}
+.nav .search input{flex:1;border:0;background:none;padding:0;height:36px;font-size:14px;box-shadow:none}
+.nav .search input:focus{box-shadow:none;border:0}
+.nav .search button{width:30px;height:30px;display:grid;place-items:center;border-radius:var(--radius-full);color:var(--fg-2)}
+.nav .search button:hover{background:var(--surface-3);color:var(--fg)}
+.nav .right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.icon-btn{width:38px;height:38px;display:grid;place-items:center;border-radius:var(--radius-full);color:var(--fg-2);transition:background-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.icon-btn:hover{background:var(--surface-2);color:var(--fg)}
+.icon-btn:active{transform:scale(.96)}
+.name-btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-full);font-size:13px;font-weight:600;color:var(--fg-2)}
+.name-btn:hover{border-color:var(--border-strong);color:var(--fg)}
+
+/* ===== 按钮 ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:var(--radius);font-size:14px;font-weight:600;transition:background-color var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-pink{background:var(--brand-fill);color:var(--on-brand);box-shadow:var(--sh-1)}
+.btn-pink:hover{background:var(--brand-hover)}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--fg-2)}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--border-strong);color:var(--fg)}
+.btn-sm{height:30px;padding:0 10px;font-size:13px;border-radius:var(--radius-sm)}
+.btn.danger,.mini.danger{color:var(--danger)}
+.btn.danger{background:var(--surface);border:1px solid var(--border)}
+.btn.danger:hover{background:var(--brand-soft);border-color:var(--brand)}
+.upload-btn{width:38px;height:38px;display:grid;place-items:center;border-radius:var(--radius-full);background:var(--brand-fill);color:var(--on-brand);transition:background-color var(--dur-1),transform var(--dur-1)}
+.upload-btn:hover{background:var(--brand-hover)}
+.upload-btn:active{transform:scale(.94)}
+.avatar{width:36px;height:36px;border-radius:var(--radius-full);background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;overflow:hidden;flex-shrink:0;font-size:14px}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ===== 频道条 + 排序 ===== */
+.cats{position:sticky;top:60px;z-index:90;display:flex;gap:4px;align-items:center;padding:0 24px;height:46px;overflow-x:auto;background:var(--surface);border-bottom:1px solid var(--border);scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats span{white-space:nowrap;font-size:14px;color:var(--fg-2);padding:6px 12px;border-radius:var(--radius-full);cursor:pointer;transition:background-color var(--dur-1),color var(--dur-1)}
+.cats span:hover{background:var(--surface-2);color:var(--fg)}
+.cats span.active{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.cats .divider{width:1px;height:18px;background:var(--border);margin:0 8px;flex-shrink:0}
+
+/* ===== 首页 ===== */
+.page{max-width:var(--maxw);margin:16px auto;padding:0 16px;display:none}
+.page.show{display:block;animation:rise var(--dur-3) var(--ease-out)}
+.banner{display:grid;grid-template-columns:1.5fr .9fr;gap:24px;align-items:end;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;margin-bottom:16px;position:relative;overflow:hidden}
+.banner::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+.banner h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;font-weight:800}
+.banner p{color:var(--fg-2);margin-top:8px;font-size:14px}
+.banner .ver{color:var(--fg-3);font-size:12px;margin-top:12px}
+.hero-stat{display:flex;gap:28px;justify-content:flex-end;flex-wrap:wrap}
+.hero-stat div{text-align:right}
+.hero-stat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.hero-stat small{color:var(--fg-3);font-size:12px}
+.sortbar{display:flex;align-items:center;gap:8px;padding:4px 0 12px;flex-wrap:wrap}
+.sortbar .lbl{font-size:12px;color:var(--fg-3);margin-right:2px}
+.chip{height:30px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-full);font-size:13px;color:var(--fg-2);background:var(--surface)}
+.chip:hover{border-color:var(--border-strong);color:var(--fg)}
+.chip.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:16px;padding:0 0 24px}
+
+/* ===== 卡片 ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;box-shadow:var(--sh-1);transition:transform var(--dur-2) var(--ease-out),box-shadow var(--dur-2) var(--ease-out),border-color var(--dur-2)}
+.card:hover{transform:translateY(-3px);box-shadow:var(--sh-2);border-color:var(--border-strong)}
+.card:active{transform:translateY(-1px)}
+.card .thumb{position:relative;aspect-ratio:16/9;background:var(--media-bg);overflow:hidden}
+.card .thumb img,.card .thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.card .thumb img{animation:fadeIn var(--dur-3) var(--ease)}
+.card .thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.45),rgba(0,0,0,0) 55%);opacity:0;transition:opacity var(--dur-2)}
+.card:hover .thumb::after{opacity:1}
+.card .thumb .playico{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--on-brand);opacity:.9}
+.card .thumb .playico.soft{background:var(--brand-soft);color:var(--brand);opacity:1}
+.card .thumb.soft{background:var(--brand-soft)}
+.card .thumb.soft .stats{color:var(--brand);text-shadow:none}
+.card .thumb .playico.soft .ico{width:28px;height:28px}
+.card .stats{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:8px;color:var(--on-brand);font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+.card .stats span{display:inline-flex;align-items:center;gap:4px}
+.card .body{padding:10px 12px 12px}
+.card .title{font-size:14px;line-height:1.45;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:40px}
+.card .meta{font-size:12px;color:var(--fg-3);margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.admin-tag{display:inline-block;margin-left:6px;padding:0 6px;line-height:18px;font-size:12px;font-weight:600;border-radius:var(--radius-sm);background:var(--brand-fill);color:var(--on-brand);vertical-align:1px}
+.rank-badge{position:absolute;top:8px;left:8px;z-index:2;min-width:24px;height:24px;padding:0 6px;border-radius:var(--radius-sm);background:var(--brand-fill);color:var(--on-brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:var(--sh-1)}
+.tag-type{display:inline-block;font-size:12px;font-weight:600;padding:0 6px;line-height:18px;border-radius:var(--radius-sm);background:var(--brand-soft);color:var(--brand);margin-right:6px;vertical-align:1px}
+
+/* ===== 骨架 / 空态 ===== */
+.skeleton{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3) 37%,var(--surface-2) 63%);background-size:400% 100%;animation:shimmer 1.4s ease-in-out infinite}
+.skel-card{cursor:default;pointer-events:none}
+.skel-card:hover{transform:none;box-shadow:var(--sh-1)}
+.skel-line{height:12px;border-radius:var(--radius-sm);margin:8px 12px}
 .skel-line.short{width:45%}
-.card{transition:transform .2s cubic-bezier(.2,.8,.3,1),box-shadow .2s}
-.card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.1)}
-.card:active{transform:translateY(-1px) scale(.995)}
-.btn,.act-btn,.upload-btn,.mini{transition:transform .12s,filter .12s}
-.btn:active,.act-btn:active,.upload-btn:active,.mini:active{transform:scale(.97)}
-.card .thumb img{animation:fadeIn .35s ease}
-.card .thumb{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
-.card .thumb img,.card .thumb video{width:100%;height:100%;object-fit:cover}
-.card .thumb .playico{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px}
-.card .stats{position:absolute;left:6px;bottom:6px;right:6px;display:flex;justify-content:space-between;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
-.card .body{padding:8px 10px}
-.card .title{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card .meta{font-size:12px;color:#61666d;margin-top:4px}
-.tag-type{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:#e3f2fd;color:var(--blue);margin-right:4px}
-.page{max-width:1000px;margin:16px auto;padding:0 16px;display:none}
-.page.show{display:block}
-.player-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9}
-.player-wrap video{width:100%;height:100%;object-fit:contain}
+.grid .empty{grid-column:1/-1}
+.empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--fg-3);padding:56px 16px}
+.empty .big{font-size:15px;color:var(--fg-2);font-weight:600}
+
+/* ===== 详情 ===== */
+.detail{display:flex;flex-direction:column;gap:12px}
+.detail .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.player-wrap{position:relative;background:var(--media-bg);border-radius:var(--radius);overflow:hidden;aspect-ratio:16/9}
+.player-wrap video{width:100%;height:100%;object-fit:contain;display:block}
 .danmu-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.danmu-item{position:absolute;white-space:nowrap;font-size:20px;text-shadow:0 1px 2px #000;display:flex;align-items:center;gap:6px;will-change:transform}
-.danmu-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid #fff}
-.rainbow-text{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rain 3s linear infinite}
-@keyframes rain{to{background-position:200% center}}
-.post-view{background:rgba(255,255,255,.6);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:30px;min-height:200px;box-shadow:0 8px 32px rgba(31,38,135,.1)}
-.post-view h1{font-size:24px;margin-bottom:16px}
-.post-view .text{font-size:16px;line-height:1.8;white-space:pre-wrap}
-.post-view img{max-width:100%;border-radius:8px;margin-top:12px}
-.info-row{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.55);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:14px 18px;margin-top:14px;flex-wrap:wrap}
-.act-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:18px;background:#f1f2f3;font-size:14px;color:#61666d}
-.danmu-bar{background:#fff;border-radius:12px;padding:12px 16px;margin-top:12px}
-.danmu-bar input{width:100%;border:1px solid #e3e5e7;border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:8px}
-.colors{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.swatch{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent}
-.swatch.sel{border-color:#000}
+.danmu-item{position:absolute;white-space:nowrap;font-size:20px;text-shadow:0 1px 2px rgba(0,0,0,.8);display:flex;align-items:center;gap:6px;will-change:transform}
+.danmu-item img{width:26px;height:26px;border-radius:var(--radius-full);object-fit:cover;border:1px solid var(--on-brand)}
+.rainbow-text{animation:rain 2.4s linear infinite}
+@keyframes rain{0%{color:#F05252}20%{color:#E0A458}40%{color:#4BAE7E}60%{color:#4B9BE0}80%{color:#A97BE0}100%{color:#F05252}}
+.post-view{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;min-height:200px}
+.post-view h2{font-size:22px;line-height:1.35;margin-bottom:16px;letter-spacing:-.01em}
+.post-view .text{font-size:16px;line-height:1.8;white-space:pre-wrap;color:var(--fg-2)}
+.post-view img{max-width:100%;border-radius:var(--radius);margin-top:12px;display:block}
+.info-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;flex-wrap:wrap}
+.info-row .who{font-weight:700;display:flex;align-items:center;gap:2px}
+.act-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:var(--radius-full);background:var(--surface-2);font-size:13px;font-weight:600;color:var(--fg-2);transition:background-color var(--dur-1),color var(--dur-1),transform var(--dur-1)}
+.act-btn:hover{background:var(--surface-3);color:var(--fg)}
+.act-btn:active{transform:scale(.97)}
+.act-btn.on{background:var(--brand-soft);color:var(--brand)}
+
+/* ===== 弹幕 / 评论 ===== */
+.danmu-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px}
+.danmu-bar input{width:100%;margin-bottom:8px}
+.colors{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--fg-3)}
+.swatch{width:22px;height:22px;border-radius:var(--radius-full);cursor:pointer;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.swatch.sel{border-color:var(--fg)}
 .swatch.locked{opacity:.4;cursor:not-allowed}
-.comments{background:#fff;border-radius:12px;padding:18px;margin-top:14px}
-.cmt-input{display:flex;gap:10px;margin-bottom:18px}
-.cmt-input input{flex:1;border:1px solid #e3e5e7;border-radius:8px;padding:9px 12px}
-.cmt{display:flex;gap:10px;padding:12px 0;border-top:1px solid #f1f2f3}
-.cmt .body{flex:1}
-.cmt .name{font-size:13px;color:#61666d}
-.cmt .txt{font-size:15px;margin:4px 0}
-.cmt .foot{font-size:12px;color:#61666d;display:flex;gap:14px}
-.cmt .foot span{cursor:pointer}
-.replies{margin-left:36px;border-left:2px solid #f1f2f3;padding-left:12px}
-.reply-box input{width:100%;border:1px solid #e3e5e7;border-radius:6px;padding:6px 10px;font-size:13px;margin:4px 0}
-.mask{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:center;justify-content:center}
-.mask.show{display:flex}
-.modal{background:#fff;border-radius:14px;width:480px;max-width:92vw;max-height:88vh;overflow-y:auto;padding:24px}
-.modal h2{margin-bottom:16px}
-.modal label{display:block;font-size:13px;color:#61666d;margin:10px 0 4px}
-.modal input,.modal textarea,.modal select{width:100%;border:1px solid #e3e5e7;border-radius:8px;padding:9px 12px;font-size:14px}
-.modal textarea{min-height:80px;resize:vertical}
-.typepick{display:flex;gap:10px;margin-bottom:10px}
-.typepick div{flex:1;border:2px solid #e3e5e7;border-radius:10px;padding:16px;text-align:center;cursor:pointer}
-.typepick div.sel{border-color:var(--pink);background:#fff0f5}
-.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #f1f2f3;font-size:14px}
-th{background:#fafbfc;color:#61666d}
-.mini{padding:3px 10px;border-radius:6px;font-size:12px;background:#f1f2f3;cursor:pointer}
-.mini.danger{background:#ffeef3;color:var(--pink)}
-.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 20px;border-radius:8px;z-index:300;display:none;font-size:14px}
-.empty{text-align:center;color:#61666d;padding:40px}
-.chat-layout{display:grid;grid-template-columns:260px 1fr;background:#fff;border-radius:12px;overflow:hidden;height:70vh;min-height:400px}
-.chat-list{border-right:1px solid #f1f2f3;overflow-y:auto}
-.chat-list .item{padding:12px 16px;cursor:pointer;display:flex;gap:10px;align-items:center}
-.chat-list .item:hover,.chat-list .item.active{background:#f6f7f8}
+.comments{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.cmt-input{display:flex;gap:8px;margin-bottom:12px}
+.cmt-input input{flex:1}
+.cmt{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--border)}
+.cmt:first-of-type{border-top:0}
+.cmt .body{flex:1;min-width:0}
+.cmt .name{font-size:13px;color:var(--fg-2);font-weight:600}
+.cmt .txt{font-size:15px;margin:2px 0 4px;line-height:1.65;overflow-wrap:anywhere}
+.cmt .foot{font-size:12px;color:var(--fg-3);display:flex;gap:16px;align-items:center}
+.cmt .foot span{cursor:pointer;padding:2px 0}
+.cmt .foot span:hover{color:var(--brand)}
+.replies{margin-left:32px;border-left:2px solid var(--border);padding-left:12px}
+.reply-box input{width:100%;font-size:13px;margin:4px 0}
+
+/* ===== 弹层 ===== */
+.mask{position:fixed;inset:0;background:rgba(12,16,22,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+.mask.show{display:flex;animation:fadeIn var(--dur-2) var(--ease)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:480px;max-width:100%;max-height:88vh;overflow-y:auto;padding:24px;box-shadow:var(--sh-3);animation:pop var(--dur-3) var(--ease-out)}
+.modal h2{font-size:18px;margin-bottom:16px;letter-spacing:-.01em}
+.modal label{display:block;font-size:13px;color:var(--fg-2);margin:12px 0 4px;font-weight:600}
+.modal input,.modal textarea,.modal select{width:100%}
+.modal textarea{min-height:88px;resize:vertical}
+.typepick{display:flex;gap:10px;margin-bottom:8px}
+.typepick div{flex:1;border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;transition:border-color var(--dur-1),background-color var(--dur-1)}
+.typepick div:hover{border-color:var(--border-strong)}
+.typepick div.sel{border-color:var(--brand);background:var(--brand-soft)}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+/* ===== 表格 ===== */
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:14px}
+th{background:var(--surface-2);color:var(--fg-2);font-weight:600;font-size:13px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.mini{padding:3px 10px;border-radius:var(--radius-sm);font-size:12px;background:var(--surface-2);cursor:pointer;display:inline-block}
+.mini:hover{background:var(--surface-3)}
+
+/* ===== 提示 ===== */
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-8px);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:var(--radius);z-index:300;display:none;font-size:14px;box-shadow:var(--sh-2);max-width:90vw;opacity:0;transition:opacity var(--dur-2) var(--ease),transform var(--dur-2) var(--ease-out)}
+.toast.show{display:block;opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--ok);color:var(--on-brand)}
+.toast.err{background:var(--danger);color:var(--on-brand)}
+.to-top{position:fixed;right:20px;bottom:24px;width:42px;height:42px;border-radius:var(--radius-full);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-2);display:none;place-items:center;color:var(--fg-2);z-index:70}
+.to-top:hover{color:var(--brand);border-color:var(--brand)}
+.to-top.show{display:grid}
+
+/* ===== 私信 ===== */
+.chat-layout{display:grid;grid-template-columns:260px 1fr;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;height:70vh;min-height:420px}
+.chat-list{border-right:1px solid var(--border);overflow-y:auto}
+.chat-list .item{padding:12px 16px;cursor:pointer;display:flex;gap:10px;align-items:center;border-left:2px solid transparent;transition:background-color var(--dur-1)}
+.chat-list .item:hover{background:var(--surface-2)}
+.chat-list .item.active{background:var(--brand-soft);border-left-color:var(--brand)}
 .chat-win{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.chat-msgs{flex:1;overflow-y:auto;padding:16px;min-height:0}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;min-height:0;overscroll-behavior:contain}
 .chat-msg{margin-bottom:12px;display:flex;gap:8px}
 .chat-msg.me{flex-direction:row-reverse}
-.chat-bubble{max-width:60%;padding:8px 12px;border-radius:12px;background:#f1f2f3;font-size:14px}
-.chat-msg.me .chat-bubble{background:var(--pink);color:#fff}
-.chat-bubble img{max-width:200px;border-radius:8px;display:block}
-.chat-input{padding:12px;border-top:1px solid #f1f2f3;display:flex;gap:8px}
-.chat-input input{flex:1;border:1px solid #e3e5e7;border-radius:8px;padding:8px 12px}
-.notif-item{padding:12px 16px;background:#fff;border-radius:10px;margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer}
-.notif-item.unread{background:#fff0f5}
-.badge{position:absolute;top:-4px;right:-4px;background:var(--pink);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
-.tabs2{display:flex;gap:18px;border-bottom:1px solid #e3e5e7;margin-bottom:16px}
-.tabs2 span{padding:10px 4px;cursor:pointer;color:#61666d}
-.tabs2 span.active{color:var(--pink);border-bottom:2px solid var(--pink);font-weight:700}
-/* mobile bottom tab bar (hidden on desktop) */
+.chat-msg .who{font-size:12px;color:var(--fg-3);margin-bottom:2px}
+.chat-bubble{max-width:60%;padding:8px 12px;border-radius:var(--radius);background:var(--surface-2);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.chat-msg.me .chat-bubble{background:var(--brand-fill);color:var(--on-brand)}
+.chat-bubble img{max-width:200px;border-radius:var(--radius-sm);display:block}
+.chat-input{padding:12px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center}
+.chat-input input{flex:1;border-radius:var(--radius-full);height:38px}
+.notif-item{padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer;transition:background-color var(--dur-1),border-color var(--dur-1)}
+.notif-item:hover{border-color:var(--border-strong)}
+.notif-item.unread{background:var(--brand-soft);border-color:transparent}
+.badge{position:absolute;top:-4px;right:-6px;background:var(--brand-fill);color:var(--on-brand);font-size:12px;line-height:18px;min-width:18px;height:18px;border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;padding:0 5px;font-variant-numeric:tabular-nums}
+.tabs2{display:flex;gap:20px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tabs2 span{padding:10px 4px;cursor:pointer;color:var(--fg-2);font-size:14px;position:relative}
+.tabs2 span.active{color:var(--fg);font-weight:700}
+.tabs2 span.active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--brand);border-radius:var(--radius-full)}
+
+/* ===== 五子棋 ===== */
+.gomo-wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.gomo-board{border-radius:var(--radius);box-shadow:var(--sh-2);touch-action:manipulation;max-width:100%}
+.gomo-side{flex:1;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+
+/* ===== 移动端 ===== */
 .tabbar{display:none}
-.tabbar>div{flex:1;text-align:center;padding:9px 0 11px;font-size:10px;color:#61666d;cursor:pointer;user-select:none;touch-action:manipulation}
-.tabbar>div span{display:block;font-size:11px;margin-top:2px}
+.tabbar>div{flex:1;text-align:center;padding:8px 0 10px;font-size:12px;color:var(--fg-3);cursor:pointer;user-select:none;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar>div.active{color:var(--brand)}
+.tabbar .ico{width:20px;height:20px}
 @media(max-width:640px){
-  .grid{grid-template-columns:repeat(2,1fr);padding:12px}
-  .chat-layout{grid-template-columns:1fr;height:70vh}
-  .nav{padding:0 10px;gap:8px;height:50px}
-  .nav .logo{font-size:14px}
-  .nav .search{max-width:34vw}
+  .grid{grid-template-columns:repeat(2,1fr);padding:0 0 16px;gap:12px}
+  .page{padding:0 12px;margin-top:12px}
+  .nav{height:52px;padding:0 12px;gap:8px}
+  .nav .logo{font-size:16px}
+  .nav .name-btn,.nav #themeBtn{display:none}
+  .nav .search{max-width:none;flex:1;min-width:84px}
+  .nav .search{max-width:40vw;height:34px;padding-left:10px}
+  .nav .search input{height:32px;font-size:13px}
   .nav .search button{display:none}
-  .page{padding:0 8px}
-  .cats{padding:0 12px;gap:14px;height:40px}
-  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(0,0,0,.06);z-index:60}
-  body{padding-bottom:58px}
+  .icon-btn{width:34px;height:34px}
+  .cats{top:52px;padding:0 12px;height:42px}
+  .banner{grid-template-columns:1fr;padding:18px 16px;gap:16px}
+  .banner h1{font-size:22px}
+  .hero-stat{justify-content:flex-start;gap:20px}
+  .hero-stat b{font-size:18px}
+  .chat-layout{grid-template-columns:1fr;height:72vh}
+  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);z-index:60;padding-bottom:env(safe-area-inset-bottom)}
+  body{padding-bottom:64px}
+  .to-top{bottom:76px;right:14px}
+  .card .title{min-height:0}
+  .act-btn,.btn,.upload-btn{min-height:40px;touch-action:manipulation}
+  .chat-bubble{max-width:76%}
 }
-@media(max-width:480px){
-  .grid{grid-template-columns:1fr}
-  .banner h1{font-size:20px}
-  .banner p{font-size:12px}
-  .act-btn,.btn,.upload-btn{min-height:38px;touch-action:manipulation}
+@media(max-width:420px){
+  .grid{gap:10px}
+  .card .body{padding:8px 10px 10px}
+  .card .meta{gap:4px}
 }
+
+/* ===== 动效 ===== */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
-<div style="background:linear-gradient(90deg,#FB7299,#00AEEC);color:#fff;text-align:center;padding:6px;font-size:13px">网站更新啦！请按 Ctrl+Shift+R 强制刷新获取最新版本</div><div class="nav">
-  <div class="logo" onclick="go('home')">鸽子视频</div><button class="btn btn-ghost" onclick="openGomoku()" style="padding:4px 10px">五子棋</button><button class="btn btn-ghost" onclick="toggleDark()" style="padding:4px 10px">🌙</button>
-  <div class="search"><input id="searchInput" placeholder="搜索"><button onclick="doSearch()">搜索</button></div>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-comment" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 1 1 21 12z"/></symbol>
+<symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-8.8A5 5 0 0 1 12 6a5 5 0 0 1 9 5.2C19 15.6 12 20 12 20z"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.2h4a1.8 1.8 0 0 1 0 3.6h-3"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h10l-1.5 4L15 12H5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5-9 9"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="notice" id="notice">页面显示异常时按 Ctrl+Shift+R 强制刷新<button type="button" class="x" tabindex="0" aria-label="关闭提示" onclick="document.getElementById('notice').remove()">×</button></div>
+<div class="nav">
+  <button tabindex="0" type="button" class="logo" onclick="go('home')"><span class="dot"></span>鸽子视频</button>
+  <button tabindex="0" class="name-btn" onclick="openGomoku()"><svg class="ico" aria-hidden="true"><use href="#i-board"/></svg>五子棋</button>
+  <button tabindex="0" class="icon-btn" id="themeBtn" onclick="toggleDark()" aria-label="切换深色模式" title="切换深色模式"><svg class="ico" aria-hidden="true"><use href="#i-moon" id="themeIco"/></svg></button>
+  <div class="search">
+    <input id="searchInput" placeholder="搜索视频、作者" aria-label="搜索视频或作者" onkeydown="if(event.key==='Enter')doSearch()">
+    <button tabindex="0" onclick="doSearch()" aria-label="搜索"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
+  </div>
   <div class="right">
-    <button class="upload-btn" onclick="openUpload()">+</button>
+    <button tabindex="0" class="upload-btn" onclick="openUpload()" aria-label="发布作品" title="发布作品"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
     <div id="navUser"></div>
   </div>
 </div>
 <div class="cats" id="cats"></div>
 
 <div class="page show" id="page-home">
-  <div class="banner"><h1>鸽子视频观看站</h1><p>看视频、发弹幕、交鸽子朋友</p><div style="margin-top:8px;font-size:12px;opacity:.75" id="verTag">版本加载中...</div></div>
+  <div class="banner">
+    <div>
+      <h1>看视频，也说话</h1>
+      <p>发弹幕、写评论、关注作者，所有内容实时同步。</p>
+      <div class="ver" id="verTag">版本加载中…</div>
+    </div>
+    <div class="hero-stat">
+      <div><b id="statWorks">—</b><small>作品</small></div>
+      <div><b id="statPlays">—</b><small>总播放</small></div>
+      <div><b id="statUsers">—</b><small>成员</small></div>
+    </div>
+  </div>
+  <div class="sortbar">
+    <span class="lbl">排序</span>
+    <button tabindex="0" class="chip active" data-sort="new" onclick="setSort('new')">最新发布</button>
+    <button tabindex="0" class="chip" data-sort="hot" onclick="setSort('hot')">播放最多</button>
+    <button tabindex="0" class="chip" data-sort="danmu" onclick="setSort('danmu')">弹幕最多</button>
+    <button tabindex="0" class="chip" data-sort="like" onclick="setSort('like')">点赞最多</button>
+  </div>
   <div class="grid" id="homeGrid"></div>
 </div>
 <div class="page" id="page-detail"></div>
@@ -185,12 +369,13 @@ th{background:#fafbfc;color:#61666d}
 <div class="page" id="page-board"></div>
 <div class="page" id="page-messages"></div>
 <div class="tabbar">
-  <div onclick="go('home')">🏠<span>首页</span></div>
-  <div onclick="openGomoku()">⚫<span>五子棋</span></div>
-  <div onclick="openUpload()">＋<span>发布</span></div>
-  <div onclick="openMessages()">🔔<span>消息</span></div>
-  <div onclick="openProfile()">👤<span>我的</span></div>
+  <div tabindex="0" onclick="go('home')" role="button"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>首页</span></div>
+  <div tabindex="0" onclick="openGomoku()" role="button"><svg class="ico" aria-hidden="true"><use href="#i-board"/></svg><span>五子棋</span></div>
+  <div tabindex="0" onclick="openUpload()" role="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span>发布</span></div>
+  <div tabindex="0" onclick="openMessages()" role="button"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg><span>消息</span></div>
+  <div tabindex="0" onclick="openProfile()" role="button"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>我的</span></div>
 </div>
+<button tabindex="0" class="to-top" id="toTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="回到顶部"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></button>
 
 <div class="mask" id="mask"><div class="modal" id="modalBox"></div></div>
 <div class="toast" id="toast"></div>
@@ -209,10 +394,14 @@ let cacheBust=0, lastAction=0;
 
 function adminBadge(name){
   const u=DB.users.find(x=>x.name===name);
-  return (u&&u.isAdmin)?' <span style="color:#fff;background:var(--pink);font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px">官方</span>':'';
+  return (u&&u.isAdmin)?'<span class="admin-tag">官方</span>':'';
 }
 
-function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200);}
+function toast(t,type){
+  const e=document.getElementById('toast');if(!e)return;
+  e.textContent=t;e.className='toast show'+(type?' '+type:'');e.setAttribute('role','status');e.setAttribute('aria-live','polite');
+  clearTimeout(e._t);e._t=setTimeout(()=>{e.className='toast'+(type?' '+type:'');},2400);
+}
 function copyLink(){
   let url=location.href;
   try{
@@ -269,7 +458,14 @@ function routeHash(){
   if(deep[page]){deep[page]();return true;}
   return true;
 }
-function go(p){if(p!=='profile')_routeProfile='';document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));document.getElementById('page-'+p).classList.add('show');window.scrollTo(0,0);if(location.hash!=='#/'+p)history.replaceState(null,'','#/'+p);}
+window.addEventListener('popstate',()=>{try{routeHash();}catch(e){}});
+function go(p){
+  if(p!=='profile')_routeProfile='';
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));
+  const el=document.getElementById('page-'+p);if(el)el.classList.add('show');
+  window.scrollTo(0,0);
+  if(location.hash!=='#/'+p)history.pushState(null,'','#/'+p);
+}
 function openReview(name){fromReview=true;showUser(name);}
 function openReviewWork(id){fromReview=true;openWork(id);}
 function backReview(){fromReview=false;go('admin');const s=document.querySelector('#adminSearch');if(s)renderAdmin(s.value||'');}
@@ -351,19 +547,59 @@ async function ghUploadFile(filename,dataUri){
 }
 function encStr(s){try{return btoa(unescape(encodeURIComponent(s))).split('').reverse().map((c,i)=>String.fromCharCode(c.charCodeAt(0)+(i%7))).join('');}catch(e){return s;}}
 function decStr(s){try{if(typeof s!=='string')return '';let r=s.split('').map((c,i)=>String.fromCharCode(c.charCodeAt(0)-(i%7))).join('');return decodeURIComponent(escape(atob(r.split('').reverse().join(''))));}catch(e){return '';}}
-async function toggleDark(){document.body.classList.toggle('dark');localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0');}
-if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
+function applyTheme(dark){
+  document.body.classList.toggle('dark',!!dark);
+  const u=document.getElementById('themeIco');if(u)u.setAttribute('href',dark?'#i-sun':'#i-moon');
+  const b=document.getElementById('themeBtn');if(b)b.setAttribute('aria-pressed',dark?'true':'false');
+}
+function toggleDark(){
+  const d=!document.body.classList.contains('dark');
+  applyTheme(d);
+  try{localStorage.setItem('dark',d?'1':'0');}catch(e){}
+}
+(function(){
+  let d=null;try{d=localStorage.getItem('dark');}catch(e){}
+  if(d===null&&window.matchMedia)d=window.matchMedia('(prefers-color-scheme: dark)').matches?'1':'0';
+  applyTheme(d==='1');
+})();
+function fmtTime(s){s=Math.max(0,Math.floor(s||0));const m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss;}
+
+// keyboard: / 搜索、Esc 关闭/返回、空格 播放暂停；键盘可触发所有 role=button
+document.addEventListener('keydown',e=>{
+  const t=e.target||{};
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')||t.isContentEditable;
+  if(e.key==='Escape'){
+    const mask=document.getElementById('mask');
+    if(mask&&mask.classList.contains('show')){closeModal();return;}
+    if(!typing&&location.hash&&location.hash!=='#/home'){history.back();return;}
+  }
+  if(typing)return;
+  if(e.key==='/'){e.preventDefault();const s=document.getElementById('searchInput');if(s){s.focus();s.select();}return;}
+  if(e.key===' '&&document.getElementById('page-detail').classList.contains('show')){
+    const v=document.querySelector('#page-detail video');
+    if(v){e.preventDefault();v.paused?v.play():v.pause();}
+    return;
+  }
+  if((e.key==='Enter'||e.key===' ')&&t.onclick&&!/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')){
+    e.preventDefault();t.click();
+  }
+});
+// back to top
+window.addEventListener('scroll',()=>{
+  const b=document.getElementById('toTop');if(!b)return;
+  b.classList.toggle('show',window.scrollY>600);
+},{passive:true});
 // ===== 五子棋 · 与 AI 对战（AI 攻防双评估，超级难） =====
 let gomo=null;const GOMO_DIRS=[[1,0],[0,1],[1,1],[1,-1]];
 function openGomoku(){
   openModal(`<div style="text-align:center">
     <h3 style="margin:0 0 6px">五子棋 · 你执黑先手，AI 执白</h3>
     <div style="margin-bottom:8px">
-      <button class="btn btn-ghost" onclick="gomoReset()" style="margin-right:6px">重新开始</button>
-      <span id="gomoMsg" style="color:#FB7299;font-weight:600"></span>
+      <button tabindex="0" class="btn btn-ghost" onclick="gomoReset()" style="margin-right:6px">重新开始</button>
+      <span id="gomoMsg" style="color:var(--brand);font-weight:600"></span>
     </div>
-    <canvas id="gomoCv" width="450" height="450" style="background:#f5e6c8;border-radius:10px;cursor:pointer;max-width:92vw"></canvas>
-    <div style="font-size:12px;color:#888;margin-top:6px">点击棋盘落子，先连成五子者胜</div>
+    <canvas id="gomoCv" width="450" height="450" style="background:#f5e6c8;border-radius:var(--radius);cursor:pointer;max-width:92vw"></canvas>
+    <div style="font-size:12px;color:var(--fg-3);margin-top:6px">点击棋盘落子，先连成五子者胜</div>
   </div>`);
   gomoInit();
   const cv=document.getElementById('gomoCv');
@@ -381,7 +617,7 @@ function gomoClick(ev){
   const x=Math.round(px/cell-0.5),y=Math.round(py/cell-0.5);
   if(x<0||x>14||y<0||y>14||gomo.b[y][x])return;
   gomo.b[y][x]=1;gomo.last={x,y};gomoDraw();
-  if(gomoWin(1)){gomo.over=true;gomoMsg('🎉 你赢了！点击「重新开始」再来一局');return;}
+  if(gomoWin(1)){gomo.over=true;gomoMsg('你赢了！点击「重新开始」再来一局');return;}
   gomoMsg('AI 思考中...');
   setTimeout(()=>{const m=gomoAiBest();if(!m||!gomo||gomo.over)return;gomo.b[m.y][m.x]=2;gomo.last=m;gomoDraw();if(gomoWin(2)){gomo.over=true;gomoMsg('😈 AI 赢了！它太强了，再来一局？');return;}gomoMsg('轮到你');},60);
 }
@@ -446,7 +682,7 @@ function gomoDraw(){
     const v=gomo.b[y][x];if(!v)continue;
     ctx.beginPath();ctx.arc(cell/2+x*cell,cell/2+y*cell,cell*0.42,0,Math.PI*2);
     ctx.fillStyle=v===1?'#111':'#fefefe';ctx.fill();
-    if(v===2){ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.stroke();}
+    if(v===2){ctx.strokeStyle='var(--fg-3)';ctx.lineWidth=1;ctx.stroke();}
   }
   if(gomo&&gomo.last){const {x,y}=gomo.last;ctx.beginPath();ctx.arc(cell/2+x*cell,cell/2+y*cell,3,0,Math.PI*2);ctx.fillStyle='#FB7299';ctx.fill();}
 }
@@ -456,7 +692,7 @@ function lvOf(u){return u&&u.isAdmin?1000:((u&&u.level)||0);}
 function expOf(u){return u&&u.isAdmin?'满级':((u&&u.exp)||0);}
 function addExp(name,amt){const u=DB.users.find(x=>x.name===name);if(!u)return;u.exp=(u.exp||0)+amt;if(u.isAdmin){u.level=1000;return;}let l=0;while(l<1000&&u.exp>=expForLevel(l+1))l++;u.level=l;}
 function nextId(){return Date.now()+Math.floor(Math.random()*1000);}
-const APP_VERSION='v9'; // bump to force clearing stale browser cache of old data
+const APP_VERSION='v10'; // bump to force clearing stale browser cache of old data
 async function loadDB(){
   const keys=Object.keys(DATA_FILES);
   // if browser cached data from an older app version, discard it so we start from server
@@ -472,24 +708,24 @@ async function loadDB(){
 }
 
 function renderNav(){
-  const el=document.getElementById('navUser');
+  const el=document.getElementById('navUser');if(!el)return;
   if(me){
     const unread=DB.notifs.filter(n=>n.to===me.name&&!n.read).length+DB.messages.filter(m=>m.to===me.name&&!m.read).length;
-    el.innerHTML=`<div style="position:relative"><div class="avatar" onclick="openProfile()" title="我的主页">${me.avatar?`<img src="${me.avatar}">`:esc(me.name[0])}</div></div>
-      <div style="position:relative;cursor:pointer;font-size:20px" onclick="openMessages()" title="消息/通知">🔔${unread?`<div class="badge" id="navBadge" style="position:absolute;top:-6px;right:-10px">${unread}</div>`:''}</div>
-      <button class="btn btn-ghost" onclick="openMenu()" style="padding:4px 10px">⋯</button>`;
+    el.innerHTML=`<div style="position:relative"><button tabindex="0" class="avatar" onclick="openProfile()" aria-label="我的主页" title="我的主页">${me.avatar?`<img src="${me.avatar}" alt="">`:esc(me.name[0])}</button></div>
+      <button tabindex="0" class="icon-btn" onclick="openMessages()" aria-label="消息与通知" title="消息与通知" style="position:relative"><svg class="ico lg" aria-hidden="true"><use href="#i-bell"/></svg>${unread?`<span class="badge">${unread>99?'99+':unread}</span>`:''}</button>
+      <button tabindex="0" class="icon-btn" onclick="openMenu()" aria-label="更多菜单" title="更多"><svg class="ico lg" aria-hidden="true"><use href="#i-more"/></svg></button>`;
   } else {
-    el.innerHTML=`<button class="btn btn-ghost" onclick="openLogin(false)">登录</button><button class="btn btn-pink" onclick="openLogin(true)">注册</button>`;
+    el.innerHTML=`<button tabindex="0" class="btn btn-ghost btn-sm" onclick="openLogin(false)">登录</button><button tabindex="0" class="btn btn-pink btn-sm" onclick="openLogin(true)">注册</button>`;
   }
 }
 function openMenu(){
-  const items=[['我的主页',()=>openProfile()],['消息/私信',()=>openMessages()],['观看历史',()=>openHistory()]];
+  const items=[['我的主页',()=>openProfile()],['消息/私信',()=>openMessages()],['观看历史',()=>openHistory()],['切换深色模式',()=>toggleDark()]];
   if(me.isAdmin)me.level=1000; // 仅管理员强制满级，普通用户保持真实等级
   if(me.isAdmin)items.push(['管理后台',()=>openAdmin()]);
   if(!me.isAdmin&&me.level<1&&!me.quizPassed)items.push(['新手答题(升到1级)',()=>startQuiz()]);
   if(!me.isAdmin)items.push(['注销账号',()=>deleteAccount()]);
   items.push(['退出登录',()=>{localStorage.removeItem('xi_user');me=null;renderNav();go('home');loadHome();}]);
-  openModal(`<h2>${esc(me.name)} · LV${me.level}</h2>`+items.map(([t,f],i)=>`<div style="padding:12px;border-bottom:1px solid #f1f2f3;cursor:pointer" onclick="closeModal();_m[${i}]()">${t}</div>`).join(''));
+  openModal(`<h2>${esc(me.name)} · LV${me.level}</h2>`+items.map(([t,f],i)=>`<div tabindex="0" style="padding:12px;border-bottom:1px solid var(--surface-2);cursor:pointer" onclick="closeModal();_m[${i}]()">${t}</div>`).join(''));
   window._m=items.map(x=>x[1]);
 }
 function deleteAccount(){
@@ -549,7 +785,7 @@ function deleteAccount(){
 }
 function banUser(name){
   if(!me||!me.isAdmin)return;
-  openModal(`<h3 style="margin:0 0 10px">封禁账号 ${esc(name)}</h3><p style="margin:6px 0;color:#61666d">选择封禁时长：</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[['1天',1],['3天',3],['7天',7],['30天',30],['365天',365],['永久',0]].map(([t,d])=>`<button class="btn btn-ghost" style="padding:6px 12px" onclick="closeModal();doBan('${esc(name)}',${d})">${t}</button>`).join('')}</div><input id="banReason" placeholder="封禁原因(可选)" style="width:100%;padding:8px 12px;border:1px solid #e3e5e7;border-radius:8px;box-sizing:border-box"><div style="margin-top:10px"><button class="btn btn-ghost" onclick="closeModal()">取消</button></div>`);
+  openModal(`<h3 style="margin:0 0 10px">封禁账号 ${esc(name)}</h3><p style="margin:6px 0;color:var(--fg-3)">选择封禁时长：</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[['1天',1],['3天',3],['7天',7],['30天',30],['365天',365],['永久',0]].map(([t,d])=>`<button tabindex="0" class="btn btn-ghost" style="padding:6px 12px" onclick="closeModal();doBan('${esc(name)}',${d})">${t}</button>`).join('')}</div><input id="banReason" aria-label="封禁原因" placeholder="封禁原因(可选)" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;box-sizing:border-box"><div style="margin-top:10px"><button tabindex="0" class="btn btn-ghost" onclick="closeModal()">取消</button></div>`);
 }
 async function doBan(name,days){
   const reason=document.getElementById('banReason').value.trim();
@@ -579,7 +815,7 @@ async function doUnban(name){
   renderAdmin(document.getElementById('adminSearch')?.value||'');
 }
 function openLogin(isReg){
-  openModal(`<h2>${isReg?'注册':'登录'}</h2><label>用户名</label><input id="auName"><label>密码</label><input id="auPass" type="password"><div class="actions"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-pink" onclick="doLogin(${isReg})">${isReg?'注册':'登录'}</button></div>`);
+  openModal(`<h2>${isReg?'注册':'登录'}</h2><label for="auName">用户名</label><input id="auName" aria-label="用户名" autocomplete="username"><label for="auPass">密码</label><input id="auPass" type="password" aria-label="密码" autocomplete="current-password"><div class="actions"><button tabindex="0" class="btn btn-ghost" onclick="closeModal()">取消</button><button tabindex="0" class="btn btn-pink" onclick="doLogin(${isReg})">${isReg?'注册':'登录'}</button></div>`);
 }
 async function doLogin(isReg){
   const name=document.getElementById('auName').value.trim(),pass=document.getElementById('auPass').value;
@@ -644,9 +880,9 @@ function renderQuiz(){
   const it=QUIZ[Q.q];
   openModal(`<h2>新手答题 · 第${Q.q+1}/20题</h2>
     <div style="margin:10px 0;font-weight:600">${it.q}</div>
-    ${it.a.map((o,i)=>`<div style="padding:10px 12px;border:1px solid #e3e5e7;border-radius:8px;margin:6px 0;cursor:pointer;background:${Q.ans[Q.q]===i?'#ffe9f0':''}" onclick="pickAns(${i})">${o}</div>`).join('')}
-    <div class="actions"><button class="btn btn-pink" onclick="nextQ()">${Q.q===QUIZ.length-1?'提交':'下一题'}</button></div>
-    <div style="font-size:12px;color:#61666d;margin-top:8px">答题进度：${Q.q+1}/20 · 已答对 ${Q.score} 题 · 尝试次数 ${Q.attempts+1}</div>`);
+    ${it.a.map((o,i)=>`<div tabindex="0" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin:6px 0;cursor:pointer;background:${Q.ans[Q.q]===i?'var(--brand-soft)':''}" onclick="pickAns(${i})">${o}</div>`).join('')}
+    <div class="actions"><button tabindex="0" class="btn btn-pink" onclick="nextQ()">${Q.q===QUIZ.length-1?'提交':'下一题'}</button></div>
+    <div style="font-size:12px;color:var(--fg-3);margin-top:8px">答题进度：${Q.q+1}/20 · 已答对 ${Q.score} 题 · 尝试次数 ${Q.attempts+1}</div>`);
 }
 function pickAns(i){Q.ans[Q.q]=i;renderQuiz();}
 function nextQ(){
@@ -661,38 +897,70 @@ function endQuiz(){
     // all correct: level up to 1
     me.level=Math.max(me.level,1);if(!me.quizPassed){me.quizPassed=true;}
     writeSafe('data/users.json',DB.users,u=>u.id,'答题满分').catch(()=>{});
-    openModal(`<h2>🎉 满分通关</h2>
+    openModal(`<h2>满分通关</h2>
       <div style="margin:10px 0">太棒了！20 题全部答对，等级已升至 <b>LV1</b>。</div>
-      <div style="background:#f1f2f3;padding:12px;border-radius:8px">你一共用了 <b>${Q.attempts}</b> 次就拿到了满分</div>
-      <div class="actions"><button class="btn btn-pink" onclick="closeModal();renderNav();if(location.hash.includes('profile'))openProfile();">开始使用</button></div>`);
+      <div style="background:var(--surface-2);padding:12px;border-radius:8px">你一共用了 <b>${Q.attempts}</b> 次就拿到了满分</div>
+      <div class="actions"><button tabindex="0" class="btn btn-pink" onclick="closeModal();renderNav();if(location.hash.includes('profile'))openProfile();">开始使用</button></div>`);
     return;
   }
   // wrong answers shown, allow retry
   openModal(`<h2>第 ${Q.attempts} 次作答 · 得分 ${Q.score}/20</h2>
     <div style="margin:10px 0">答错了 ${wrong.length} 题：</div>
-    ${wrong.map(i=>`<div style="padding:8px;border:1px solid #ffd6de;border-radius:8px;margin:6px 0;font-size:13px"><b>第${i+1}题</b> ${QUIZ[i].q}<br><span style="color:#d33">你的答案：${QUIZ[i].a[Q.ans[i]]}</span> · <span style="color:#2a8">正确答案：${QUIZ[i].a[QUIZ_ANSWERS[i]]}</span></div>`).join('')}
-    <div class="actions"><button class="btn btn-pink" onclick="Q.q=0;Q.ans=new Array(QUIZ.length).fill(-1);Q.score=0;renderQuiz()">重新作答</button></div>`);
+    ${wrong.map(i=>`<div style="padding:8px;border:1px solid var(--brand-soft);border-radius:8px;margin:6px 0;font-size:13px"><b>第${i+1}题</b> ${QUIZ[i].q}<br><span style="color:var(--danger)">你的答案：${QUIZ[i].a[Q.ans[i]]}</span> · <span style="color:var(--ok)">正确答案：${QUIZ[i].a[QUIZ_ANSWERS[i]]}</span></div>`).join('')}
+    <div class="actions"><button tabindex="0" class="btn btn-pink" onclick="Q.q=0;Q.ans=new Array(QUIZ.length).fill(-1);Q.score=0;renderQuiz()">重新作答</button></div>`);
 }
 
-function loadCats(){document.getElementById('cats').innerHTML=CATS.map(([v,n])=>`<span class="${v===activeCat?'active':''}" onclick="activeCat='${v}';loadCats();loadHome()">${n}</span>`).join('');}
+function loadCats(){document.getElementById('cats').innerHTML=CATS.map(([v,n])=>`<span tabindex="0" class="${v===activeCat?'active':''}" onclick="activeCat='${v}';loadCats();loadHome()">${n}</span>`).join('');}
 function workCard(w){
-  const dmN=DB.danmu.filter(d=>d.workId===w.id).length,cmN=DB.comments.filter(c=>c.workId===w.id).length;
-  const thumb=w.type==='video'?(w.cover?`<img src="${w.cover}" loading="lazy" decoding="async">`:(w.video?`<video src="${w.video}" muted preload="metadata"></video>`:`<div class="playico">▶</div>`)):((w.images||[]).length?`<img src="${w.images[0]}" loading="lazy" decoding="async">`:`<div class="playico" style="font-size:24px">文</div>`);
-  return `<div class="card" onclick="openWork(${w.id})"><div class="thumb">${thumb}<div class="stats"><span>▶ ${w.playCount||0}</span><span>💬 ${dmN}</span></div></div><div class="body"><div class="title"><span class="tag-type">${w.type==='video'?'视频':'图文'}</span>${esc(w.title)}</div><div class="meta"><a href="javascript:void(0)" onclick="event.stopPropagation();showUser('${esc(w.author)}')" style="cursor:pointer">${esc(w.author)}${adminBadge(w.author)}</a> · ${(w.likes||[]).length}赞 · ${cmN}评</div></div></div>`;
+  const dmN=(DB.danmu||[]).filter(d=>d.workId===w.id).length,cmN=(DB.comments||[]).filter(c=>c.workId===w.id).length;
+  const thumb=w.type==='video'
+    ?(w.cover?`<img src="${w.cover}" alt="" loading="lazy" decoding="async">`:(w.video?`<video src="${w.video}" muted preload="metadata" aria-hidden="true"></video>`:`<div class="playico"><svg class="ico lg" aria-hidden="true"><use href="#i-play"/></svg></div>`))
+    :((w.images||[]).length?`<img src="${w.images[0]}" alt="" loading="lazy" decoding="async">`:`<div class="playico soft"><svg class="ico lg" aria-hidden="true"><use href="#i-image"/></svg></div>`);
+  const au=encodeURIComponent(w.author||'');
+  const soft=w.type!=='video'&&!(w.images||[]).length;
+  return `<div class="card" role="button" tabindex="0" onclick="openWork(${w.id})"><div class="thumb${soft?' soft':''}">${thumb}<div class="stats"><span><svg class="ico" style="width:12px;height:12px" aria-hidden="true"><use href="#i-play"/></svg>${w.playCount||0}</span><span><svg class="ico" style="width:12px;height:12px" aria-hidden="true"><use href="#i-comment"/></svg>${dmN}</span></div></div><div class="body"><div class="title"><span class="tag-type">${w.type==='video'?'视频':'图文'}</span>${esc(w.title)}</div><div class="meta"><a tabindex="0" class="linklike" href="#/user/${au}" onclick="event.stopPropagation();event.preventDefault();showUser('${esc(w.author)}')">${esc(w.author)}${adminBadge(w.author)}</a><span>·</span><span>${(w.likes||[]).length} 赞 · ${cmN} 评</span></div></div></div>`;
 }
-async function loadHome(){const vt=document.getElementById('verTag');if(vt)vt.textContent='版本 '+APP_VERSION+' · 已是最新';loadCats();let list=[...DB.works].sort((a,b)=>b.createdAt-a.createdAt);if(activeCat!=='all')list=list.filter(w=>w.category===activeCat);document.getElementById('homeGrid').innerHTML=list.length?list.map(workCard).join(''):'<div class="empty">暂无内容</div>';}
+function emptyHtml(title,sub,btn){
+  return `<div class="empty"><div class="big">${title}</div><div>${sub||''}</div>${btn||''}</div>`;
+}
+let activeSort='new';
+function setSort(s){activeSort=s;document.querySelectorAll('.sortbar .chip').forEach(c=>c.classList.toggle('active',c.dataset.sort===s));loadHome();}
+function homeList(){
+  let list=[...(DB.works||[])];
+  if(activeCat!=='all')list=list.filter(w=>w.category===activeCat);
+  const dm=n=>(DB.danmu||[]).filter(d=>d.workId===n).length;
+  const s={
+    new:(a,b)=>(b.createdAt||0)-(a.createdAt||0),
+    hot:(a,b)=>(b.playCount||0)-(a.playCount||0),
+    like:(a,b)=>((b.likes||[]).length)-((a.likes||[]).length),
+    danmu:(a,b)=>dm(b.id)-dm(a.id)
+  };
+  return list.sort(s[activeSort]||s.new);
+}
+function fmtNum(n){n=n||0;return n>=10000?(n/10000).toFixed(1).replace(/\.0$/,'')+'万':String(n);}
+async function loadHome(){
+  const vt=document.getElementById('verTag');if(vt)vt.textContent='版本 '+APP_VERSION+' · 已是最新';
+  loadCats();
+  const sw=document.getElementById('statWorks'),sp=document.getElementById('statPlays'),su=document.getElementById('statUsers');
+  if(sw)sw.textContent=fmtNum((DB.works||[]).length);
+  if(sp)sp.textContent=fmtNum((DB.works||[]).reduce((a,w)=>a+(w.playCount||0),0));
+  if(su)su.textContent=fmtNum((DB.users||[]).length);
+  const list=homeList();
+  document.getElementById('homeGrid').innerHTML=list.length?list.map(workCard).join(''):emptyHtml('这个分区还没有作品','换个分区看看，或者发布第一个作品','<button tabindex="0" class="btn btn-pink" onclick="openUpload()">去发布</button>');
+}
+function clearSearch(){const s=document.getElementById('searchInput');if(s)s.value='';history.replaceState(null,'','#/');loadHome();}
 function doSearch(q){
   q=(q||document.getElementById('searchInput').value).trim().toLowerCase();
   if(!q)return loadHome();
   go('home');
   history.replaceState(null,'','#/search/'+encodeURIComponent(q));
   const list=DB.works.filter(w=>((w.title||'')+' '+(w.author||'')+' '+(w.content||'')).toLowerCase().includes(q));
-  document.getElementById('homeGrid').innerHTML=list.length?list.map(workCard).join(''):'<div class="empty">没有找到相关内容</div>';
+  document.getElementById('homeGrid').innerHTML=list.length?list.map(workCard).join(''):emptyHtml('没有找到「'+esc(q)+'」','试试更短的关键词，或者换个说法','<button tabindex="0" class="btn btn-ghost" onclick="clearSearch()">清除搜索</button>');
 }
 
 function openUpload(){
   if(!me)return openLogin(false);
-  openModal(`<h2>发布作品</h2><div class="typepick"><div id="tp-video" onclick="pickType('video')"><b>视频投稿</b><br><small>不限大小</small></div><div id="tp-post" onclick="pickType('post')"><b>图文投稿</b><br><small>文字+图片</small></div></div><label>标题</label><input id="upTitle"><label>简介/正文</label><textarea id="upContent"></textarea><label>分区</label><select id="upCat">${CATS.filter(c=>c[0]!=='all').map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select><div id="videoFields"><label>视频文件(不限大小)</label><input type="file" id="upVideo" accept="video/*"><label>或填视频链接</label><input id="upVideoUrl" placeholder="https://..."><label>封面图</label><input type="file" id="upCover" accept="image/*"></div><div id="postFields" style="display:none"><label>图片(可多选，可不传)</label><input type="file" id="upImages" accept="image/*" multiple><small style="color:#61666d">不选图片也可发布纯文字图文</small></div><div class="actions"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-pink" onclick="doUpload()">发布</button></div>`);
+  openModal(`<h2>发布作品</h2><div class="typepick"><div tabindex="0" id="tp-video" onclick="pickType('video')"><b>视频投稿</b><br><small>不限大小</small></div><div tabindex="0" id="tp-post" onclick="pickType('post')"><b>图文投稿</b><br><small>文字+图片</small></div></div><label for="upTitle">标题</label><input id="upTitle" aria-label="标题"><label for="upContent">简介/正文</label><textarea id="upContent" aria-label="简介或正文"></textarea><label for="upCat">分区</label><select id="upCat" aria-label="分区">${CATS.filter(c=>c[0]!=='all').map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select><div id="videoFields"><label for="upVideo">视频文件(不限大小)</label><input type="file" id="upVideo" accept="video/*" aria-label="视频文件"><label for="upVideoUrl">或填视频链接</label><input id="upVideoUrl" placeholder="https://..." aria-label="视频链接"><label for="upCover">封面图</label><input type="file" id="upCover" accept="image/*" aria-label="封面图"></div><div id="postFields" style="display:none"><label for="upImages">图片(可多选，可不传)</label><input type="file" id="upImages" accept="image/*" multiple aria-label="作品图片"><small style="color:var(--fg-3)">不选图片也可发布纯文字图文</small></div><div class="actions"><button tabindex="0" class="btn btn-ghost" onclick="closeModal()">取消</button><button tabindex="0" class="btn btn-pink" onclick="doUpload()">发布</button></div>`);
   window._utype='video';pickType('video');
 }
 function pickType(t){window._utype=t;document.getElementById('tp-video').classList.toggle('sel',t==='video');document.getElementById('tp-post').classList.toggle('sel',t==='post');document.getElementById('videoFields').style.display=t==='video'?'block':'none';document.getElementById('postFields').style.display=t==='post'?'block':'none';}
@@ -702,7 +970,7 @@ async function doUpload(){
     const title=document.getElementById('upTitle').value.trim();if(!title)return toast('标题必填');
     let video='',cover='',images=[];
     const prog=document.createElement('div');
-    prog.style.cssText='padding:12px;border-radius:8px;background:#f1f2f3;margin:10px 0';
+    prog.style.cssText='padding:12px;border-radius:8px;background:var(--surface-2);margin:10px 0';
     prog.innerHTML='<b id="progText">准备中...</b>';
     document.getElementById('modalBox').appendChild(prog);
     const setP=t=>{document.getElementById('progText').textContent=t;};
@@ -750,7 +1018,7 @@ async function openWork(id,skipCount){
   try{
     const w=DB.works.find(x=>String(x.id)===String(id));if(!w){toast('作品不存在或已被删除');return;}
     if(!skipCount)w.playCount=(w.playCount||0)+1;
-    curWork=w;renderDetail(w);go('detail');loadDanmu(w.id);loadComments(w.id);
+    curWork=w;renderDetail(w);go('detail');loadDanmu(w.id);loadComments(w.id);bindPlayer(w);
     history.replaceState(null,'','#/work/'+id);
   // register viewer
   DB.viewers=DB.viewers||[];
@@ -767,31 +1035,67 @@ async function openWork(id,skipCount){
 }
 function renderDetail(w){
   const player=w.type==='video'
-    ?`<div class="player-wrap" oncontextmenu="return false">${w.video?`<video src="${w.video}" controls autoplay controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false"></video>`:'<div style="color:#fff;text-align:center;padding-top:40%">无视频源</div>'}<div class="danmu-layer" id="danmuLayer"></div></div>`
-    :`<div class="post-view"><h1>${esc(w.title)}</h1><div class="text">${esc(w.content)}</div>${(w.images||[]).map(i=>`<img src="${i}" oncontextmenu="return false">`).join('')}</div>`;
-  document.getElementById('page-detail').innerHTML=`<div class="detail" oncontextmenu="${w.type==='video'?'return false':''}"><div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">${me&&me.isAdmin&&fromReview?`<button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button>`:''}<button class="btn btn-ghost" onclick="go('home');history.replaceState(null,'','#/')">返回</button><button class="btn btn-ghost" onclick="copyLink()">复制链接</button><span style="color:#61666d;font-size:13px">ID:${w.id}</span></div>${player}
-    <div class="info-row"><div class="avatar" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc((w.author||'?')[0])}</div><div><div style="font-weight:700"><a href="javascript:void(0)" onclick="showUser('${esc(w.author)}')" style="cursor:pointer">${esc(w.author)}${adminBadge(w.author)}</a></div><div style="font-size:12px;color:#61666d">${w.playCount||0}播放</div></div>
-    ${me&&me.name!==w.author?`<button class="btn btn-ghost" id="btnFollow" onclick="toggleFollow('${esc(w.author)}')">${isFollowing(w.author)?'已关注':'+ 关注'}</button>`:''}
-    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="act-btn" id="btnLike" onclick="act('like')">👍 <span id="cLike">${(w.likes||[]).length}</span></button>
-      <button class="act-btn" id="btnCoin" onclick="act('coin')">🪙 <span id="cCoin">${(w.coins||[]).length}</span></button>
-      <button class="act-btn" id="btnFav" onclick="act('fav')">⭐ <span id="cFav">${(w.favs||[]).length}</span></button>
-      <button class="act-btn" onclick="copyLink()">↗ 分享</button>
-      <button class="act-btn" onclick="openChatWith('${esc(w.author)}')">💬 私信</button>
-      ${me?`<button class="act-btn" onclick="reportWork()">🚩 举报</button>`:''}${me&&(me.isAdmin||me.name===w.author)?`<button class="act-btn danger" onclick="delWork(${w.id})">🗑 删除</button>`:''}
-    </div></div>
-    ${w.type==='video'?`<div style="display:flex;gap:8px;padding:6px 0;align-items:center">
-<select onchange="document.querySelector('video').playbackRate=parseFloat(this.value)" style="padding:4px;border-radius:6px;border:1px solid #ddd">
+    ?`<div class="player-wrap" oncontextmenu="return false">${w.video?`<video src="${w.video}" controls autoplay muted playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false"></video>`:`<div style="color:var(--on-brand);text-align:center;padding-top:40%;font-size:14px">无视频源</div>`}<div class="danmu-layer" id="danmuLayer"></div></div>`
+    :`<div class="post-view"><h2>${esc(w.title)}</h2><div class="text">${esc(w.content)}</div>${(w.images||[]).map(i=>`<img src="${i}" alt="作品配图" loading="lazy" decoding="async" oncontextmenu="return false">`).join('')}</div>`;
+  const au=encodeURIComponent(w.author||'');
+  const liked=!!(me&&(w.likes||[]).includes(me.name));
+  document.getElementById('page-detail').innerHTML=`<div class="detail" oncontextmenu="${w.type==='video'?'return false':''}">
+    <div class="toolbar">${me&&me.isAdmin&&fromReview?`<button tabindex="0" class="btn btn-ghost" onclick="backReview()"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>返回到审核区</button>`:''}<button tabindex="0" class="btn btn-ghost" onclick="go('home');history.replaceState(null,'','#/')"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>返回</button><button tabindex="0" class="btn btn-ghost" onclick="copyLink()"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>复制链接</button><span style="color:var(--fg-3);font-size:12px">ID ${w.id}</span></div>
+    ${player}
+    <div class="info-row">
+      <div tabindex="0" class="avatar" onclick="showUser('${esc(w.author)}')" aria-hidden="true">${esc((w.author||'?')[0])}</div>
+      <div><div class="who"><button tabindex="0" type="button" class="linklike" onclick="showUser('${esc(w.author)}')">${esc(w.author)}</button>${adminBadge(w.author)}</div><div style="font-size:12px;color:var(--fg-3)">${w.playCount||0} 播放</div></div>
+      ${me&&me.name!==w.author?`<button tabindex="0" class="btn btn-ghost" id="btnFollow" onclick="toggleFollow('${esc(w.author)}')">${isFollowing(w.author)?'已关注':'+ 关注'}</button>`:''}
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button tabindex="0" class="act-btn ${liked?'on':''}" id="btnLike" onclick="act('like')"><svg class="ico" aria-hidden="true"><use href="#i-like"/></svg><span id="cLike">${(w.likes||[]).length}</span></button>
+        <button tabindex="0" class="act-btn" id="btnCoin" onclick="act('coin')"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg><span id="cCoin">${(w.coins||[]).length}</span></button>
+        <button tabindex="0" class="act-btn" id="btnFav" onclick="act('fav')"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span id="cFav">${(w.favs||[]).length}</span></button>
+        <button tabindex="0" class="act-btn" onclick="copyLink()"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>分享</button>
+        <button tabindex="0" class="act-btn" onclick="openChatWith('${esc(w.author)}')"><svg class="ico" aria-hidden="true"><use href="#i-comment"/></svg>私信</button>
+        ${me?`<button tabindex="0" class="act-btn" onclick="reportWork()"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>举报</button>`:''}${me&&(me.isAdmin||me.name===w.author)?`<button tabindex="0" class="act-btn" style="color:var(--danger)" onclick="delWork(${w.id})"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>删除</button>`:''}
+      </div>
+    </div>
+    ${w.type==='video'?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<label class="sr-only" for="rateSel">播放速度</label>
+<select id="rateSel" onchange="const v=document.querySelector('#page-detail video');if(v)v.playbackRate=parseFloat(this.value)" style="height:32px;padding:0 8px;font-size:13px;border-radius:var(--radius-sm)">
 <option value="1.0">1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2.0">2.0x</option><option value="0.5">0.5x</option>
 </select>
-<button class="btn btn-ghost" style="padding:4px 10px" onclick="const l=document.getElementById('danmuLayer');l.style.display=l.style.display==='none'?'':'none'">弹幕开/关</button>
-</div><div class="danmu-bar"><input id="dmInput" placeholder="发个友善的弹幕" onkeydown="if(event.key==='Enter')sendDanmu()"><div class="colors" id="colorRow"></div>${me&&me.isAdmin?'<button class="btn btn-ghost" onclick="clearAllDanmu()">清空弹幕</button>':''}</div>`:''}
-    <div class="comments"><h3>评论 <span id="cmtCount">${DB.comments.filter(c=>c.workId===w.id).length}</span></h3>
-      <div class="cmt-input"><input id="cmtInput" placeholder="发一条友善的评论" onkeydown="if(event.key==='Enter')sendComment(null)"><button class="btn btn-pink" onclick="sendComment(null)">评论</button></div><div id="cmtList"></div></div>
-    <div style="margin-top:20px"><h3>相关推荐</h3><div class="grid" style="padding:10px 0">${DB.works.filter(x=>x.id!==w.id&&x.category===w.category).slice(0,6).map(workCard).join('')||'<div class="empty">暂无相关</div>'}</div></div></div>`;
+<button tabindex="0" class="btn btn-ghost btn-sm" onclick="const l=document.getElementById('danmuLayer');if(l)l.style.display=l.style.display==='none'?'':'none'">弹幕开 / 关</button>
+</div><div class="danmu-bar"><label class="sr-only" for="dmInput">发弹幕</label><input id="dmInput" placeholder="发个友善的弹幕，回车发送" onkeydown="if(event.key==='Enter')sendDanmu()"><div class="colors" id="colorRow"></div>${me&&me.isAdmin?'<button tabindex="0" class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="clearAllDanmu()">清空弹幕</button>':''}</div>`:''}
+    <div class="comments"><h3 style="font-size:16px;margin-bottom:12px">评论 <span id="cmtCount">${DB.comments.filter(c=>c.workId===w.id).length}</span></h3>
+      <div class="cmt-input"><label class="sr-only" for="cmtInput">写评论</label><input id="cmtInput" placeholder="发一条友善的评论，回车发送" onkeydown="if(event.key==='Enter')sendComment(null)"><button tabindex="0" class="btn btn-pink" onclick="sendComment(null)">评论</button></div><div id="cmtList"></div></div>
+    <div style="margin-top:24px"><h3 style="font-size:16px;margin-bottom:8px">相关推荐</h3><div class="grid" style="padding:8px 0 0">${DB.works.filter(x=>x.id!==w.id&&x.category===w.category).slice(0,6).map(workCard).join('')||emptyHtml('暂无同分区内容')}</div></div></div>`;
   renderColors();
 }
-function renderColors(){const cr=document.getElementById('colorRow');if(!cr)return;cr.innerHTML='<span style="font-size:13px">颜色:</span>'+COLORS.map(([v,hex])=>{const locked=v==='rainbow'&&(!me||me.level<3);return `<div class="swatch ${v===selColor?'sel':''} ${locked?'locked':''}" title="${v}" style="background:${hex==='rainbow'?'linear-gradient(90deg,red,yellow,green,cyan,blue,purple)':hex}" onclick="pickColor('${v}',${locked})"></div>`;}).join('');}
+function bindPlayer(w){
+  const v=document.querySelector('#page-detail video');if(!v)return;
+  const key='xi_prog_'+w.id;
+  let saved=0;try{saved=parseFloat(localStorage.getItem(key)||'0')||0;}catch(e){}
+  if(saved>10&&86400>saved){
+    const tip=document.createElement('button');
+    tip.type='button';tip.className='btn btn-pink btn-sm';
+    tip.style.cssText='position:absolute;left:12px;bottom:12px;z-index:4';
+    tip.textContent='继续播放 '+fmtTime(saved);
+    tip.onclick=()=>{v.currentTime=saved;v.play();tip.remove();};
+    const wrap=v.closest('.player-wrap');if(wrap)wrap.appendChild(tip);
+  }
+  let last=0;
+  v.addEventListener('timeupdate',()=>{
+    const t=v.currentTime||0;
+    if(5>t-last&&t>=last)return;
+    last=t;try{localStorage.setItem(key,String(Math.floor(t)));}catch(e){}
+  },{passive:true});
+  v.addEventListener('ended',()=>{try{localStorage.removeItem(key);}catch(e){}});
+  v.addEventListener('error',()=>toast('视频加载失败，链接可能已失效','err'));
+  try{
+    if(!sessionStorage.getItem('xi_mutehint')){
+      sessionStorage.setItem('xi_mutehint','1');
+      const p=v.play();if(p&&p.catch)p.catch(()=>{});
+      setTimeout(()=>{if(v.muted)toast('已静音自动播放，点播放器音量图标可开声音');},600);
+    }
+  }catch(e){}
+}
+function renderColors(){const cr=document.getElementById('colorRow');if(!cr)return;cr.innerHTML='<span style="font-size:13px">颜色:</span>'+COLORS.map(([v,hex])=>{const locked=v==='rainbow'&&(!me||me.level<3);return `<button tabindex="0" type="button" class="swatch ${v===selColor?'sel':''} ${locked?'locked':''}" aria-label="弹幕颜色 ${v}" title="${v}" style="background:${hex==='rainbow'?'linear-gradient(90deg,#F05252,#E0A458,#4BAE7E,#4B9BE0,#A97BE0)':hex}" onclick="pickColor('${v}',${locked})"></button>`;}).join('');}
 function pickColor(v,locked){if(locked)return toast('渐变需要LV3');selColor=v;renderColors();}
 async function act(a){
   if(!me)return openLogin(false);
@@ -803,7 +1107,12 @@ async function act(a){
   if(a==='fav'){const i=w.favs.indexOf(me.name);if(i>=0)w.favs.splice(i,1);else w.favs.push(me.name);toast(w.favs.includes(me.name)?'已收藏':'已取消收藏');}
   await writeMerge('data/works.json',DB.works);
   if(a==='like'&&w.likes.includes(me.name))await writeSafe('data/notifs.json',DB.notifs,nn=>nn.id,'点赞通知').catch(()=>{});
-  document.getElementById('cLike').textContent=w.likes.length;document.getElementById('cCoin').textContent=w.coins.length;const f=document.getElementById('cFav');if(f)f.textContent=w.favs.length;
+  const cl=document.getElementById('cLike'),cc=document.getElementById('cCoin'),f=document.getElementById('cFav');
+  if(cl)cl.textContent=w.likes.length;if(cc)cc.textContent=w.coins.length;if(f)f.textContent=w.favs.length;
+  const bl=document.getElementById('btnLike'),bc=document.getElementById('btnCoin'),bf=document.getElementById('btnFav');
+  if(bl)bl.classList.toggle('on',w.likes.includes(me.name));
+  if(bc)bc.classList.toggle('on',w.coins.includes(me.name));
+  if(bf)bf.classList.toggle('on',w.favs.includes(me.name));
 }
 async function delWork(id){
   const w=DB.works.find(x=>x.id===id);if(!w)return;
@@ -882,7 +1191,7 @@ function spawnDanmu(d){
   const layer=document.getElementById('danmuLayer');if(!layer)return;
   const el=document.createElement('div');el.className='danmu-item'+(d.color==='rainbow'?' rainbow-text':'');
   if(d.color!=='rainbow'&&d.color!=='white')el.style.color=d.color;
-  el.innerHTML=`${d.avatar?`<img src="${d.avatar}">`:''}<span>${esc(d.user)}${adminBadge(d.user)}: ${esc(d.text)}</span>`;
+  el.innerHTML=`${d.avatar?`<img src="${d.avatar}" alt="">`:''}<span>${esc(d.user)}${adminBadge(d.user)}: ${esc(d.text)}</span>`;
   el.style.top=(5+Math.random()*80)+'%';el.style.right='0';layer.appendChild(el);
   const layerW=layer.offsetWidth||800;
   const dur=9000+Math.random()*4000;
@@ -931,7 +1240,7 @@ function cmtHtml(c,list,depth){
   const parent=list.find(x=>x.id===c.parentId);
   const av=depth>0?28:34;
   const isAuthor=c.user===(curWork&&curWork.author);
-  return `<div class="cmt" style="${depth>0?'border:none;padding:6px 0;margin-left:'+(depth>1?18:0)+'px':''}"><div class="avatar" style="width:${av}px;height:${av}px">${c.avatar?`<img src="${c.avatar}">`:esc((c.user||'?')[0])}</div><div class="body"><div class="name">${esc(c.user)}${adminBadge(c.user)}${isAuthor&&depth>0?'<span style="color:#61666d;font-size:11px">（作者）</span>':''}</div>${parent?`<div class="txt" style="color:#9499a0;font-size:12px">回复 @${esc(parent.user)}</div>`:''}<div class="txt">${esc(c.text)}</div><div class="foot"><span onclick="likeCmt(${c.id})">❤️ ${(c.likes||[]).length}</span><span onclick="var b=document.getElementById('rb-${c.id}');b.style.display=b.style.display==='none'?'block':'none'">回复</span>${me&&curWork&&me.name===curWork.author?`<span onclick="togglePin(${c.id})" style="color:${c.pinned?'var(--pink)':'#61666d'}">${c.pinned?'📌 取消置顶':'置顶'}</span>`:''}</div>${c.pinned?'<div style="color:var(--pink);font-size:12px;font-weight:700;margin-top:2px">📌 置顶</div>':''}<div class="reply-box" id="rb-${c.id}" style="display:none"><input placeholder="回复" onkeydown="if(event.key==='Enter')sendComment(${c.id},this)"></div>${reps.length?`<div class="replies">${reps.map(r=>cmtHtml(r,list,depth+1)).join('')}</div>`:''}</div></div>`;
+  return `<div class="cmt" style="${depth>0?'border:none;padding:6px 0;margin-left:'+(depth>1?18:0)+'px':''}"><div class="avatar" style="width:${av}px;height:${av}px">${c.avatar?`<img src="${c.avatar}" alt="">`:esc((c.user||'?')[0])}</div><div class="body"><div class="name">${esc(c.user)}${adminBadge(c.user)}${isAuthor&&depth>0?'<span style="color:var(--fg-3);font-size:12px">（作者）</span>':''}</div>${parent?`<div class="txt" style="color:var(--fg-3);font-size:12px">回复 @${esc(parent.user)}</div>`:''}<div class="txt">${esc(c.text)}</div><div class="foot"><span tabindex="0" onclick="likeCmt(${c.id})"><svg class="ico" aria-hidden="true"><use href="#i-like"/></svg> ${(c.likes||[]).length}</span><span tabindex="0" onclick="var b=document.getElementById('rb-${c.id}');b.style.display=b.style.display==='none'?'block':'none'">回复</span>${me&&curWork&&me.name===curWork.author?`<span tabindex="0" onclick="togglePin(${c.id})" style="color:${c.pinned?'var(--brand)':'var(--fg-3)'}">${c.pinned?'取消置顶':'置顶'}</span>`:''}</div>${c.pinned?'<div style="color:var(--brand);font-size:12px;font-weight:700;margin-top:2px">置顶</div>':''}<div class="reply-box" id="rb-${c.id}" style="display:none"><input aria-label="回复评论" placeholder="回复" onkeydown="if(event.key==='Enter')sendComment(${c.id},this)"></div>${reps.length?`<div class="replies">${reps.map(r=>cmtHtml(r,list,depth+1)).join('')}</div>`:''}</div></div>`;
 }
 async function togglePin(id){
   const c=DB.comments.find(x=>x.id===id);if(!c)return;
@@ -981,9 +1290,16 @@ function renderMessages(){
   const myNotifs=DB.notifs.filter(n=>n.to===me.name).sort((a,b)=>b.time-a.time);
   const peers=[...new Set(DB.messages.filter(m=>m.from===me.name||m.to===me.name).flatMap(m=>[m.from,m.to]))].filter(p=>p&&p!==me.name);
   document.getElementById('page-messages').innerHTML=`<h2 style="margin:10px 0">消息中心</h2>
-    <div class="tabs2"><span class="${msgTab==='notif'?'active':''}" onclick="msgTab='notif';renderMessages()">通知</span><span class="${msgTab==='chat'?'active':''}" onclick="msgTab='chat';renderMessages()">私信</span></div>
-    ${msgTab==='notif'?`<div>${myNotifs.length?myNotifs.map(n=>`<div class="notif-item ${n.read?'':'unread'}" onclick="openNotif(${n.id})"><div class="avatar">${esc(n.from[0])}</div><div><div>${esc(n.text)}${adminBadge(n.from)}</div><div style="font-size:12px;color:#61666d">${new Date(n.time).toLocaleString()}</div></div></div>`).join(''):'<div class="empty">暂无通知</div>'}</div>`
-    :`<div class="chat-layout"><div class="chat-list">${peers.length?peers.map(p=>`<div class="item" onclick="openChat('${esc(p)}')"><div class="avatar">${esc((p||'?')[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):'<div class="empty">还没有会话</div>'}</div><div class="chat-win" id="chatWin"><div class="empty">选一个人开始聊天</div></div></div>`}`;
+    <div class="tabs2"><span tabindex="0" class="${msgTab==='notif'?'active':''}" onclick="msgTab='notif';renderMessages()">通知</span><span tabindex="0" class="${msgTab==='chat'?'active':''}" onclick="msgTab='chat';renderMessages()">私信</span>${msgTab==='notif'?'<button class="btn btn-ghost btn-sm" tabindex="0" style="margin-left:auto;align-self:center" onclick="markAllNotifsRead()">全部已读</button>':''}</div>
+    ${msgTab==='notif'?`<div>${myNotifs.length?myNotifs.map(n=>`<div class="notif-item ${n.read?'':'unread'}" role="button" onclick="openNotif(${n.id})"><div class="avatar" aria-hidden="true">${esc((n.from||'?')[0])}</div><div><div>${esc(n.text)}${adminBadge(n.from)}</div><div style="font-size:12px;color:var(--fg-3)">${new Date(n.time).toLocaleString()}</div></div></div>`).join(''):emptyHtml('还没有通知','当有人点赞、评论或关注你时会显示在这里')}</div>`
+    :`<div class="chat-layout"><div class="chat-list">${peers.length?peers.map(p=>`<div tabindex="0" class="item" onclick="openChat('${esc(p)}')"><div class="avatar">${esc((p||'?')[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):emptyHtml('还没有会话','点别人主页的「私信」开始聊天')}</div><div class="chat-win" id="chatWin"><div class="empty"><div class="big">选一个会话</div><div>左侧点开联系人即可聊天</div></div></div></div>`}`;
+}
+async function markAllNotifsRead(){
+  if(!me)return;
+  let n=0;(DB.notifs||[]).forEach(x=>{if(x.to===me.name&&!x.read){x.read=true;n++;}});
+  if(!n)return toast('没有未读通知');
+  await writeSafe('data/notifs.json',DB.notifs,x=>x.id,'已读');
+  renderNav();renderMessages();toast('已全部标为已读','ok');
 }
 async function openNotif(id){
   const n=DB.notifs.find(x=>x.id===id);if(!n)return;
@@ -1000,7 +1316,7 @@ function showUser(name){
   const u=DB.users.find(x=>x.name===name);
   const works=DB.works.filter(w=>w.author===name).sort((a,b)=>b.createdAt-a.createdAt);
   const following=DB.follows.find(f=>f.follower===me?.name)?.following||[];
-  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:#fff;padding:20px;border-radius:12px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${u&&u.avatar?`<img src="${u.avatar}">`:esc(name[0])}</div><div><h2>${esc(name)}</h2><div style="color:#61666d">${u?('LV'+lvOf(u)):''}${u&&u.isAdmin?' · 官方账号':''} · ${works.length}个作品</div></div><div style="margin-left:auto">${me&&me.name!==name?`<button class="btn btn-ghost" onclick="toggleFollow('${esc(name)}');showUser('${esc(name)}')">${following.includes(name)?'已关注':'+ 关注'}</button><button class="btn btn-pink" onclick="openChatWith('${esc(name)}')">私信</button><button class="btn btn-ghost" onclick="reportUser('${esc(name)}')">举报</button>${me.isAdmin?`<button class="btn btn-ghost danger" onclick="banUser('${esc(name)}')">封号</button>`:''}`:''}</div></div><div class="grid">${works.map(workCard).join('')||'<div class="empty">TA还没发布作品</div>'}</div>`;
+  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button tabindex="0" class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button tabindex="0" class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:var(--surface);padding:20px;border-radius:var(--radius);margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${u&&u.avatar?`<img src="${u.avatar}" alt="">`:esc(name[0])}</div><div><h2>${esc(name)}</h2><div style="color:var(--fg-3)">${u?('LV'+lvOf(u)):''}${u&&u.isAdmin?' · 官方账号':''} · ${works.length}个作品</div></div><div style="margin-left:auto">${me&&me.name!==name?`<button tabindex="0" class="btn btn-ghost" onclick="toggleFollow('${esc(name)}');showUser('${esc(name)}')">${following.includes(name)?'已关注':'+ 关注'}</button><button tabindex="0" class="btn btn-pink" onclick="openChatWith('${esc(name)}')">私信</button><button tabindex="0" class="btn btn-ghost" onclick="reportUser('${esc(name)}')">举报</button>${me.isAdmin?`<button tabindex="0" class="btn btn-ghost danger" onclick="banUser('${esc(name)}')">封号</button>`:''}`:''}</div></div><div class="grid">${works.map(workCard).join('')||'<div class="empty">TA还没发布作品</div>'}</div>`;
 }
 function openChat(withWho){curChatWith=withWho;
   // mark incoming messages from withWho as read (merge-write so other devices' messages are kept)
@@ -1010,8 +1326,8 @@ function openChat(withWho){curChatWith=withWho;
   // rebuild chat list without full re-render
   const peers=[...new Set(DB.messages.filter(m=>m.from===me.name||m.to===me.name).flatMap(m=>[m.from,m.to]))].filter(p=>p&&p!==me.name);
   const listEl=document.querySelector('.chat-list');
-  if(listEl)listEl.innerHTML=peers.length?peers.map(p=>`<div class="item ${p===withWho?'active':''}" onclick="openChat('${esc(p)}')"><div class="avatar">${esc((p||'?')[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):'<div class="empty">还没有会话</div>';
-  document.getElementById('chatWin').innerHTML=`<div style="padding:12px 16px;border-bottom:1px solid #f1f2f3;font-weight:700">${esc(withWho)}</div><div class="chat-msgs" id="chatMsgs">${msgs.map(m=>`<div class="chat-msg ${m.from===me.name?'me':''}"><div class="avatar" style="width:30px;height:30px">${esc(m.from[0])}</div><div><div style="font-size:11px;color:#61666d;margin-bottom:2px">${esc(m.from)}${adminBadge(m.from)}</div><div class="chat-bubble">${m.image?`<a href="${m.image}" target="_blank">查看图片</a>`:esc(decStr(m.text))}</div>${m.from===me.name?`<div style="font-size:11px;color:#61666d;text-align:right;margin-top:2px">${m.read?'已读':'未读'}${(Date.now()-m.time)<60000?` · <a href="javascript:void(0)" onclick="recallMsg(${m.id})" style="color:var(--pink)">撤回</a>`:''}</div>`:''}</div></div>`).join('')}</div><div class="chat-input"><input id="chatInput" placeholder="输入..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn btn-ghost" onclick="document.getElementById('chatFile').click()">图</button><input type="file" id="chatFile" accept="image/*" hidden onchange="sendChatImage(this)"><button class="btn btn-pink" onclick="sendChat()">发送</button></div>`;
+  if(listEl)listEl.innerHTML=peers.length?peers.map(p=>`<div class="item ${p===withWho?'active':''}" role="button" onclick="openChat('${esc(p)}')"><div class="avatar" aria-hidden="true">${esc((p||'?')[0])}</div><div style="font-weight:600">${esc(p)}</div></div>`).join(''):emptyHtml('还没有会话','点别人主页的「私信」开始聊天');
+  document.getElementById('chatWin').innerHTML=`<div style="padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700">${esc(withWho)}</div><div class="chat-msgs" id="chatMsgs">${msgs.map(m=>`<div class="chat-msg ${m.from===me.name?'me':''}"><div class="avatar" style="width:30px;height:30px;font-size:12px" aria-hidden="true">${esc((m.from||'?')[0])}</div><div><div style="font-size:12px;color:var(--fg-3);margin-bottom:2px">${esc(m.from)}${adminBadge(m.from)}</div><div class="chat-bubble">${m.image?`<a href="${m.image}" target="_blank" rel="noopener noreferrer">查看图片</a>`:esc(decStr(m.text))}</div>${m.from===me.name?`<div style="font-size:12px;color:var(--fg-3);text-align:right;margin-top:2px">${m.read?'已读':'未读'}${(Date.now()-m.time)<60000?` · <button tabindex="0" type="button" class="linklike" style="color:var(--brand)" onclick="recallMsg(${m.id})">撤回</button>`:''}</div>`:''}</div></div>`).join('')||emptyHtml('还没有消息','打个招呼吧')}</div><div class="chat-input"><label class="sr-only" for="chatInput">输入消息</label><input id="chatInput" placeholder="输入消息…" aria-label="输入消息" onkeydown="if(event.key==='Enter')sendChat()"><button tabindex="0" class="icon-btn" onclick="document.getElementById('chatFile').click()" aria-label="发送图片" title="发送图片"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></button><input type="file" id="chatFile" accept="image/*" aria-label="选择图片" hidden onchange="sendChatImage(this)"><button tabindex="0" class="btn btn-pink" onclick="sendChat()" aria-label="发送"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>发送</button></div>`;
   document.getElementById('chatMsgs').scrollTop=99999;
 }
 function openChatWith(name){msgTab='chat';openMessages();openChat(name);}
@@ -1054,7 +1370,7 @@ async function sendChatImage(inp){
 }
 
 function openProfile(){if(!me)return openLogin(false);go('profile');
-  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:#fff;padding:20px;border-radius:12px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${me.avatar?`<img src="${me.avatar}">`:esc(me.name[0])}</div><div><h2>${esc(me.name)}</h2><div style="color:#61666d">LV${lvOf(me)}/1000 · 经验${expOf(me)} · ${DB.works.filter(w=>w.author===me.name).length}个作品</div></div><div style="margin-left:auto"><label class="btn btn-ghost" style="cursor:pointer">头像<input type="file" hidden accept="image/*" onchange="upAvatar(this)"></label></div></div><h3>我的作品</h3><div class="grid">${DB.works.filter(w=>w.author===me.name).sort((a,b)=>b.createdAt-a.createdAt).map(workCard).join('')||'<div class="empty">还没发布</div>'}</div>
+  document.getElementById('page-profile').innerHTML=`${me&&me.isAdmin&&fromReview?`<div style="margin-bottom:10px"><button tabindex="0" class="btn btn-ghost" onclick="backReview()">← 返回到审核区</button></div>`:`<div style="margin-bottom:10px"><button tabindex="0" class="btn btn-ghost" onclick="history.back()">← 返回</button></div>`}<div style="display:flex;gap:16px;align-items:center;background:var(--surface);padding:20px;border-radius:var(--radius);margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px">${me.avatar?`<img src="${me.avatar}" alt="">`:esc(me.name[0])}</div><div><h2>${esc(me.name)}</h2><div style="color:var(--fg-3)">LV${lvOf(me)}/1000 · 经验${expOf(me)} · ${DB.works.filter(w=>w.author===me.name).length}个作品</div></div><div style="margin-left:auto"><label class="btn btn-ghost" style="cursor:pointer">头像<input type="file" hidden accept="image/*" aria-label="选择头像" onchange="upAvatar(this)"></label></div></div><h3>我的作品</h3><div class="grid">${DB.works.filter(w=>w.author===me.name).sort((a,b)=>b.createdAt-a.createdAt).map(workCard).join('')||'<div class="empty">还没发布</div>'}</div>
 <h3 style="margin-top:20px">我的收藏</h3><div class="grid">${DB.works.filter(w=>(w.favs||[]).includes(me.name)).map(workCard).join('')||'<div class="empty">还没收藏</div>'}</div>`;
 }
 async function upAvatar(inp){
@@ -1089,11 +1405,8 @@ function renderBoard(){
   works.sort(sortFn);
   const names={hot:'点赞榜',view:'播放榜',coin:'投币榜',fav:'收藏榜'};
   document.getElementById('page-board').innerHTML=`<h2 style="margin:10px 0">排行榜</h2>
-    <div class="tabs2">${Object.entries(names).map(([k,v])=>`<span class="${tab===k?'active':''}" onclick="window._boardTab='${k}';renderBoard()">${v}</span>`).join('')}</div>
-    <div class="grid">${works.slice(0,20).map((w,i)=>`<div class="card" style="position:relative" onclick="openWork(${w.id})">
-      <div style="position:absolute;top:8px;left:8px;z-index:2;background:${i<3?'var(--pink)':'#999'};color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">${i+1}</div>
-      <div class="thumb">${w.cover?`<img src="${w.cover}">`:(w.type==='video'?'<div style="font-size:40px">▶</div>':'<div style="font-size:40px">文</div>')}<div class="stats"><span>▶ ${w.playCount||0}</span><span>👍${(w.likes||[]).length}</span></div></div>
-      <div class="body"><div class="title">${esc(w.title)}</div><div class="meta">${esc(w.author)}</div></div></div>`).join('')||'<div class="empty">暂无数据</div>'}</div>`;
+    <div class="tabs2">${Object.entries(names).map(([k,v])=>`<span tabindex="0" class="${tab===k?'active':''}" onclick="window._boardTab='${k}';renderBoard()">${v}</span>`).join('')}</div>
+    <div class="grid">${works.slice(0,20).map((w,i)=>`<div style="position:relative">${i<3?`<div class="rank-badge">${i+1}</div>`:''}${workCard(w)}</div>`).join('')||emptyHtml('暂无数据','还没有作品上榜')}</div>`;
 }
 async function openAdmin(){
   if(!me||!me.isAdmin)return toast('仅管理员');go('admin');
@@ -1104,10 +1417,10 @@ function renderAdmin(kw){
   const users=DB.users.filter(u=>!kw||u.name.toLowerCase().includes(kw));
   document.getElementById('page-admin').innerHTML=`<h2 style="margin:10px 0">管理后台</h2>
     <h3>用户</h3>
-    <input id="adminSearch" placeholder="搜索用户名..." value="${esc(kw)}" oninput="renderAdmin(this.value)" style="width:100%;padding:8px 12px;border:1px solid #e3e5e7;border-radius:8px;margin-bottom:10px">
-    <table><tr><th>用户</th><th>等级</th><th>经验</th><th>操作</th></tr>${users.map(u=>`<tr><td><a href="javascript:void(0)" onclick="showUser('${esc(u.name)}')" style="color:inherit">${esc(u.name)}${u.isAdmin?' 👑':''}</a></td><td>LV${lvOf(u)}</td><td>${expOf(u)}</td><td><button class="mini" onclick="setLv(${u.id},${u.level+1})">升</button> <button class="mini" onclick="setLv(${u.id},${u.level-1})">降</button> <input type="number" min="0" max="1000" value="${u.level}" style="width:60px" onchange="setLv(${u.id},parseInt(this.value)||0)"></td></tr>`).join('')}</table>
-    <h3 style="margin-top:16px">弹幕</h3><table><tr><th>用户</th><th>内容</th><th>操作</th></tr>${DB.danmu.map(d=>`<tr><td>${esc(d.user)}</td><td>${esc(d.text)}</td><td><button class="mini danger" onclick="delDm(${d.id})">删</button></td></tr>`).join('')}</table>
-    <h3 style="margin-top:16px">鸽子视频社区规则</h3><div style="background:#fff8f0;padding:16px;border-radius:8px;line-height:1.8;font-size:13px;max-height:300px;overflow-y:auto">
+    <input id="adminSearch" aria-label="搜索用户名" placeholder="搜索用户名..." value="${esc(kw)}" oninput="renderAdmin(this.value)" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px">
+    <table><tr><th>用户</th><th>等级</th><th>经验</th><th>操作</th></tr>${users.map(u=>`<tr><td><button tabindex="0" type="button" class="linklike" onclick="showUser('${esc(u.name)}')">${esc(u.name)}${u.isAdmin?'<span class="admin-tag">官方</span>':''}</button></td><td>LV${lvOf(u)}</td><td>${expOf(u)}</td><td><button tabindex="0" class="mini" onclick="setLv(${u.id},${u.level+1})">升</button> <button tabindex="0" class="mini" onclick="setLv(${u.id},${u.level-1})">降</button> <input type="number" min="0" max="1000" aria-label="设置等级" value="${u.level}" style="width:64px" onchange="setLv(${u.id},parseInt(this.value)||0)"></td></tr>`).join('')}</table>
+    <h3 style="margin-top:16px">弹幕</h3><table><tr><th>用户</th><th>内容</th><th>操作</th></tr>${DB.danmu.map(d=>`<tr><td>${esc(d.user)}</td><td>${esc(d.text)}</td><td><button tabindex="0" class="mini danger" onclick="delDm(${d.id})">删</button></td></tr>`).join('')}</table>
+    <h3 style="margin-top:16px">鸽子视频社区规则</h3><div style="background:var(--surface-2);padding:16px;border-radius:8px;line-height:1.8;font-size:13px;max-height:300px;overflow-y:auto">
 <b>第一章 总则</b><br>
 第一条 鸽子视频观看站（以下简称"本站"）致力于打造积极健康、文明友善的视频分享社区。<br>
 第二条 所有用户在本站发布内容、互动交流时，须遵守中华人民共和国相关法律法规。<br>
@@ -1130,15 +1443,15 @@ function renderAdmin(kw){
 第十五条 本站保留随时更新规则的权利。<br>
 第十六条 最终解释权归鸽子视频观看站所有。
 </div>
-<h3 style="margin-top:16px">封禁管理 <span style="color:var(--pink)">${DB.users.filter(u=>u.bannedUntil&&u.bannedUntil>Date.now()).length}个被封</span></h3><table><tr><th>用户</th><th>封至</th><th>剩余</th><th>原因</th><th>操作</th></tr>${DB.users.filter(u=>u.bannedUntil&&u.bannedUntil>Date.now()).map(u=>`<tr><td>${esc(u.name)}</td><td>${u.bannedUntil>4102444800000?'永久':new Date(u.bannedUntil).toLocaleDateString()}</td><td>${u.bannedUntil>4102444800000?'永久':Math.ceil((u.bannedUntil-Date.now())/86400000)+'天'}</td><td>${esc(u.banReason||'-')}</td><td><button class="mini" onclick="doUnban('${esc(u.name)}')">解封</button></td></tr>`).join('')||'<tr><td colspan=5>暂无封禁</td></tr>'}</table><h3 style="margin-top:16px">举报 <span style="color:var(--pink)">${(DB.reports||[]).filter(r=>r.status==='pending').length}待处理</span></h3>
-    <table><tr><th>作品</th><th>举报人</th><th>原因</th><th>状态</th><th>操作</th></tr>${(DB.reports||[]).map(r=>`<tr><td>${r.type==='user'?`<a href="javascript:void(0)" onclick="openReview('${esc(r.user)}')" style="color:var(--pink)">账号：${esc(r.user)}</a>`:`<a href="javascript:void(0)" onclick="openReviewWork(${r.workId})" style="color:var(--pink)">${esc(r.workTitle)}</a>`}</td><td>${esc(r.reporter)}</td><td>${esc(r.reason)}</td><td>${r.status}</td><td>${r.status==='pending'?(r.type==='user'?`<button class="mini" onclick="resolveReport(${r.id},'dismiss')">放行</button> <button class="mini danger" onclick="banUser('${esc(r.user)}')">封号</button>`:`<button class="mini" onclick="resolveReport(${r.id},'dismiss')">放行</button> <button class="mini danger" onclick="resolveReport(${r.id},'remove')">下架删除</button>`):''}</td></tr>`).join('')||'<tr><td colspan=5>暂无举报</td></tr>'}</table>`;
+<h3 style="margin-top:16px">封禁管理 <span style="color:var(--brand)">${DB.users.filter(u=>u.bannedUntil&&u.bannedUntil>Date.now()).length}个被封</span></h3><table><tr><th>用户</th><th>封至</th><th>剩余</th><th>原因</th><th>操作</th></tr>${DB.users.filter(u=>u.bannedUntil&&u.bannedUntil>Date.now()).map(u=>`<tr><td>${esc(u.name)}</td><td>${u.bannedUntil>4102444800000?'永久':new Date(u.bannedUntil).toLocaleDateString()}</td><td>${u.bannedUntil>4102444800000?'永久':Math.ceil((u.bannedUntil-Date.now())/86400000)+'天'}</td><td>${esc(u.banReason||'-')}</td><td><button tabindex="0" class="mini" onclick="doUnban('${esc(u.name)}')">解封</button></td></tr>`).join('')||'<tr><td colspan=5>暂无封禁</td></tr>'}</table><h3 style="margin-top:16px">举报 <span style="color:var(--brand)">${(DB.reports||[]).filter(r=>r.status==='pending').length}待处理</span></h3>
+    <table><tr><th>作品</th><th>举报人</th><th>原因</th><th>状态</th><th>操作</th></tr>${(DB.reports||[]).map(r=>`<tr><td>${r.type==='user'?`<button tabindex="0" type="button" class="linklike" style="color:var(--brand)" onclick="openReview('${esc(r.user)}')">账号：${esc(r.user)}</button>`:`<button tabindex="0" type="button" class="linklike" style="color:var(--brand)" onclick="openReviewWork(${r.workId})">${esc(r.workTitle)}</button>`}</td><td>${esc(r.reporter)}</td><td>${esc(r.reason)}</td><td>${r.status}</td><td>${r.status==='pending'?(r.type==='user'?`<button tabindex="0" class="mini" onclick="resolveReport(${r.id},'dismiss')">放行</button> <button tabindex="0" class="mini danger" onclick="banUser('${esc(r.user)}')">封号</button>`:`<button tabindex="0" class="mini" onclick="resolveReport(${r.id},'dismiss')">放行</button> <button tabindex="0" class="mini danger" onclick="resolveReport(${r.id},'remove')">下架删除</button>`):''}</td></tr>`).join('')||'<tr><td colspan=5>暂无举报</td></tr>'}</table>`;
 }
 async function setLv(id,lv){const u=DB.users.find(x=>x.id===id);if(!u)return;if(u.isAdmin){u.level=1000;}else{u.level=Math.max(0,Math.min(1000,lv));}await writeSafe('data/users.json',DB.users,u=>u.id,'调等级');renderAdmin(document.getElementById('adminSearch')?.value||'');toast('已调整为LV'+u.level);}
 async function delDm(id){DB.danmu=DB.danmu.filter(d=>d.id!==id);await writeSafe('data/danmaku.json',DB.danmu,d=>d.id,'删弹幕');renderAdmin(document.getElementById('adminSearch')?.value||'');}
 
 function openModal(h){document.getElementById('modalBox').innerHTML=h;document.getElementById('mask').classList.add('show');}
 function closeModal(){document.getElementById('mask').classList.remove('show');}
-function confirmAction(msg,onOk){openModal(`<h2 style="margin-bottom:12px">确认操作</h2><p style="line-height:1.7;color:#303133;margin-bottom:18px">${msg}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-pink" onclick="(window.__cfok||function(){})()">确认</button></div>`);window.__cfok=onOk;}
+function confirmAction(msg,onOk){openModal(`<h2 style="margin-bottom:12px">确认操作</h2><p style="line-height:1.7;color:var(--fg);margin-bottom:18px">${msg}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button tabindex="0" class="btn btn-ghost" onclick="closeModal()">取消</button><button tabindex="0" class="btn btn-pink" onclick="(window.__cfok||function(){})()">确认</button></div>`);window.__cfok=onOk;}
 document.getElementById('mask').onclick=e=>{if(e.target.id==='mask')closeModal();};
 document.addEventListener('contextmenu',e=>{if(e.target.closest('video'))e.preventDefault();});
 document.addEventListener('dragstart',e=>{if(e.target.closest('video,img'))e.preventDefault();});
