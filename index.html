@@ -881,10 +881,12 @@ function openGomoku(){
       <canvas id="gomoCv" width="450" height="450" aria-label="五子棋棋盘"></canvas>
       <div class="gomo-side">
         <h4 id="gomoLvName">无敌了</h4>
-        <p id="gomoLvDesc">棋型评估 + 深度搜索 + VCF 算杀 + 战术防守，全部算法叠加。</p>
+        <p id="gomoLvDesc">Rapfi 世界冠军引擎（WASM）：深度搜索、VCF/VCT 算杀、NNUE 评估，浏览器内全力思考。</p>
+        <p id="gomoEngineState" style="font-size:12px;color:var(--text-3,#999);margin:2px 0 0">冠军引擎加载中（首次约 40MB），期间使用内置引擎</p>
         <div class="gomo-stat"><span>手数</span><b id="gomoMoves">0</b></div>
         <button tabindex="0" class="btn btn-pink" onclick="gomoReset()">重新开始</button>
         <button tabindex="0" class="btn btn-ghost" onclick="gomoUndo()">悔一步</button>
+        <p style="font-size:11px;opacity:.5;margin:10px 0 0;text-align:center">引擎 Rapfi（GPL-3.0）· 神经网络权重 CC0 1.0</p>
       </div>
     </div>`);
   const box=document.getElementById('modalBox');if(box)box.classList.add('wide');
@@ -894,10 +896,58 @@ function openGomoku(){
     b.onclick=()=>gomoSetLevel(+b.dataset.lv);
   });
 }
+let gomoW=null,gomoWReady=false,gomoWSeq=0,gomoWWait={};
+function gomoEnsureWorker(){
+  if(gomoW)return gomoW;
+  try{
+    gomoW=new Worker('engine/gomo-worker.js');
+    gomoW.onmessage=(e)=>{
+      const d=e.data||{};
+      if(d.type==='ready'){
+        gomoWReady=true;gomoSetEngineState(true);
+        if(gomo&&gomo.hist.length)gomoSyncWorker();
+        else gomoWorkerAsk({type:'reset'},4000).catch(()=>{});
+      }else if(d.type==='move'){
+        const w=gomoWWait[d.id];
+        if(w){clearTimeout(w.to);delete gomoWWait[d.id];w.resolve(d.move||null);}
+      }else if(d.type==='resetDone'||d.type==='synced'){
+        const w=gomoWWait[d.id];
+        if(w){clearTimeout(w.to);delete gomoWWait[d.id];w.resolve(true);}
+      }else if(d.type==='error'){
+        const w=gomoWWait[d.id];
+        if(w){clearTimeout(w.to);delete gomoWWait[d.id];w.reject(new Error(d.text||'worker error'));}
+      }
+    };
+    gomoW.onerror=()=>{gomoWReady=false;gomoSetEngineState(false);};
+  }catch(err){gomoW=null;gomoSetEngineState(false);}
+  return gomoW;
+}
+function gomoSetEngineState(ok){
+  const el=document.getElementById('gomoEngineState');
+  if(!el)return;
+  el.textContent=ok?'Rapfi 冠军引擎已就绪':'冠军引擎加载中（首次约 40MB），期间使用内置引擎';
+}
+function gomoWorkerAsk(msg,timeout){
+  return new Promise((resolve,reject)=>{
+    if(!gomoW)return reject(new Error('no worker'));
+    const id=++gomoWSeq;
+    const to=setTimeout(()=>{delete gomoWWait[id];reject(new Error('timeout'));},timeout||30000);
+    gomoWWait[id]={resolve,reject,to};
+    gomoW.postMessage(Object.assign({id},msg));
+  });
+}
+function gomoLevelMs(lv){return lv>=3?1800:lv===2?900:400;}
+function gomoSyncWorker(){
+  if(!gomoWReady||!gomo)return;
+  const moves=gomo.hist.filter((_,i)=>i%2===0).map(m=>({x:m.x,y:m.y}));
+  gomoWorkerAsk({type:'sync',moves},20000).catch(()=>{});
+}
 function gomoInit(){
   gomo={b:Array.from({length:15},()=>Array(15).fill(0)),over:false,last:null,thinking:false,hist:[],level:(gomo&&gomo.level)||3,winLine:null};
   gomoDraw();gomoMsg('轮到你，点击棋盘落子');
   const m=document.getElementById('gomoMoves');if(m)m.textContent='0';
+  gomoEnsureWorker();
+  if(gomoWReady)gomoWorkerAsk({type:'reset'},4000).catch(()=>{});
 }
 function gomoReset(){if(!gomo)return;const lv=gomo.level;gomoInit();gomo.level=lv;gomoSetLevel(lv,true);}
 function gomoSetLevel(lv,silent){
@@ -906,7 +956,8 @@ function gomoSetLevel(lv,silent){
   document.querySelectorAll('#gomoDiff button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===lv));
   const n=document.getElementById('gomoLvName'),d=document.getElementById('gomoLvDesc');
   if(n)n.textContent=lv===3?'无敌了':lv===2?'大师模式':'高手模式';
-  if(d)d.textContent=lv===3?'棋型评估 + 深度搜索 + VCF 算杀 + 战术防守，全部算法叠加。':lv===2?'AI 具备算杀能力，适合有基础的玩家。':'AI 以攻防判断为主，适合熟悉规则后热身。';
+  if(d)d.textContent=lv===3?'Rapfi 世界冠军引擎（WASM）：深度搜索、VCF/VCT 算杀、NNUE 评估，浏览器内全力思考。':lv===2?'Rapfi 引擎约 0.9 秒思考，适合有基础的玩家。':'Rapfi 引擎约 0.4 秒思考，适合熟悉规则后热身。';
+  if(gomoWReady&&gomoW)gomoW.postMessage({type:'setTime',ms:gomoLevelMs(lv)});
   if(!silent){const l=gomo.level;gomoInit();gomo.level=l;gomoSetLevel(l,true);}
 }
 function gomoMsg(t){const el=document.getElementById('gomoMsg');if(el)el.textContent=t;}
@@ -923,15 +974,26 @@ function gomoClick(ev){
   if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('你赢了。无敌了也被你破了。');return;}
   gomoMsg('AI 思考中…');
   const my=gomo;
-  setTimeout(()=>{
+  (async()=>{
+    let mv=null;
+    if(gomoWReady&&gomoW){
+      try{
+        gomoW.postMessage({type:'setTime',ms:gomoLevelMs(gomo.level||3)});
+        const ans=await gomoWorkerAsk({type:'move',cmd:'TURN '+x+','+y},30000);
+        if(ans){const p=String(ans).split(',');mv={x:+p[0],y:+p[1]};}
+      }catch(e){mv=null;}
+    }
     if(!gomo||gomo!==my||gomo.over)return;
-    const m=GomoEngine.best(gomo.b,gomo.level||3);
-    if(!m||gomo.b[m.y][m.x]){gomo.thinking=false;gomoMsg('轮到你');return;}
-    gomo.b[m.y][m.x]=2;gomo.last=m;gomo.hist.push(m);gomoDraw();gomoTick();
+    if(!mv||mv.x<0||mv.x>14||mv.y<0||mv.y>14||gomo.b[mv.y][mv.x]){
+      const m=GomoEngine.best(gomo.b,gomo.level||3);
+      if(m)mv=m;
+    }
+    if(!mv||gomo.b[mv.y][mv.x]){gomo.thinking=false;gomoMsg('轮到你');return;}
+    gomo.b[mv.y][mv.x]=2;gomo.last=mv;gomo.hist.push(mv);gomoDraw();gomoTick();
     line=gomoWinLine(2);
     if(line){gomo.over=true;gomo.winLine=line;gomo.thinking=false;gomoDraw();gomoMsg('AI 五连。无敌了，名不虚传。');return;}
     gomo.thinking=false;gomoMsg('轮到你');
-  },40);
+  })();
 }
 function gomoTick(){const m=document.getElementById('gomoMoves');if(m&&gomo)m.textContent=String(gomo.hist.length);}
 function gomoUndo(){
@@ -942,6 +1004,7 @@ function gomoUndo(){
   gomo.over=false;gomo.winLine=null;
   gomo.last=gomo.hist.length?gomo.hist[gomo.hist.length-1]:null;
   gomoDraw();gomoTick();gomoMsg('已悔棋，轮到你');
+  gomoSyncWorker();
 }
 function gomoWinLine(p){
   if(!gomo)return null;
@@ -994,7 +1057,7 @@ function lvOf(u){return u&&u.isAdmin?1000:((u&&u.level)||0);}
 function expOf(u){return u&&u.isAdmin?'满级':((u&&u.exp)||0);}
 function addExp(name,amt){const u=DB.users.find(x=>x.name===name);if(!u)return;u.exp=(u.exp||0)+amt;if(u.isAdmin){u.level=1000;return;}let l=0;while(l<1000&&u.exp>=expForLevel(l+1))l++;u.level=l;}
 function nextId(){return Date.now()+Math.floor(Math.random()*1000);}
-const APP_VERSION='v12'; // bump to force clearing stale browser cache of old data
+const APP_VERSION='v13'; // bump to force clearing stale browser cache of old data
 async function loadDB(){
   const keys=Object.keys(DATA_FILES);
   // if browser cached data from an older app version, discard it so we start from server
