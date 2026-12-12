@@ -882,7 +882,7 @@ function openGomoku(){
       <div class="gomo-side">
         <h4 id="gomoLvName">无敌了</h4>
         <p id="gomoLvDesc">Rapfi 世界冠军引擎（WASM）：深度搜索、VCF/VCT 算杀、NNUE 评估，浏览器内全力思考。</p>
-        <p id="gomoEngineState" style="font-size:12px;color:var(--text-3,#999);margin:2px 0 0">冠军引擎加载中（首次约 40MB），期间使用内置引擎</p>
+        <p id="gomoEngineState" style="font-size:12px;color:var(--text-3,#999);margin:2px 0 0">冠军引擎加载中（首次约 10MB），期间使用内置引擎</p>
         <div class="gomo-stat"><span>手数</span><b id="gomoMoves">0</b></div>
         <button tabindex="0" class="btn btn-pink" onclick="gomoReset()">重新开始</button>
         <button tabindex="0" class="btn btn-ghost" onclick="gomoUndo()">悔一步</button>
@@ -925,7 +925,7 @@ function gomoEnsureWorker(){
 function gomoSetEngineState(ok){
   const el=document.getElementById('gomoEngineState');
   if(!el)return;
-  el.textContent=ok?'Rapfi 冠军引擎已就绪':'冠军引擎加载中（首次约 40MB），期间使用内置引擎';
+  el.textContent=ok?'Rapfi 冠军引擎已就绪':'冠军引擎加载中（首次约 10MB），期间使用内置引擎';
 }
 function gomoWorkerAsk(msg,timeout){
   return new Promise((resolve,reject)=>{
